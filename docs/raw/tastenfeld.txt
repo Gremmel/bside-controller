@@ -1,0 +1,15 @@
+Das abgebildete Bauteil ist ein TM1638 LED&KEY-Anzeige- und Tastenmodul für Mikrocontroller wie Arduino, ESP32 oder Raspberry Pi.
+Der verbaute Treiber-Chip TM1638 steuert alle Ein- und Ausgänge der Platine über eine serielle Schnittstelle mit nur drei Datenleitungen an.
+
+Aufbau und Komponenten
+
+• Anzeige. Zwei 4-stellige 7-Segment-LED-Anzeigen (mit Dezimalpunkten) für insgesamt 8 Ziffern oder einfache Buchstaben.
+• Status-LEDs. Acht einzelne rote 3-mm-LEDs oberhalb der Ziffernanzeige (LED1 bis LED8).
+• Eingabe. Acht Mikrotaster unterhalb der Anzeige (S1 bis S8).
+• Anschlüsse (Pinout). Eine 5-polige Stiftleiste links für Spannungsversorgung (VCC für 5 V, GND) und Steuerung (STB, CLK, DIO).
+
+Technische Eckdaten
+
+• Betriebsspannung. 5 V DC
+• Besonderheit. Die Helligkeit der LEDs und Segmente lässt sich in 8 Stufen per Software regeln.
+• Einsatzbereich. Ideal als kompaktes Bedienfeld (z. B. für Uhren, Zähler, Menüs oder Sim-Racing-Dashboards), da viele Ein- und Ausgänge extrem pinsparend genutzt werden können.

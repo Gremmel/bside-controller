@@ -1,0 +1,319 @@
+esphome:
+  name: bedside-controller
+  friendly_name: Bedside Controller
+
+esp32:
+  board: lolin32
+  framework:
+    type: arduino
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+    port: 3232
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  on_connect:
+    then:
+      - lambda: 'id(wifi_connected) = true;'
+      - component.update: bedside_image
+  on_disconnect:
+    then:
+      - lambda: 'id(wifi_connected) = false;'
+
+mqtt:
+  broker: !secret mqtt_broker
+  topic_prefix: bedside_controller
+  on_connect:
+    then:
+      - lambda: 'id(mqtt_connected) = true;'
+      - light.turn_on: blue_status_led
+  on_disconnect:
+    then:
+      - lambda: 'id(mqtt_connected) = false;'
+      - light.turn_off: blue_status_led
+  on_message:
+    - topic: bedside_controller/display/image_url/set
+      then:
+        - mqtt.publish:
+            topic: bedside_controller/display/image_status/state
+            payload: loading
+            retain: true
+        - online_image.set_url:
+            id: bedside_image
+            url: !lambda 'return x;'
+            update: true
+    - topic: bedside_controller/display/refresh
+      then:
+        - mqtt.publish:
+            topic: bedside_controller/display/image_status/state
+            payload: loading
+            retain: true
+        - component.update: bedside_image
+
+globals:
+  - id: mqtt_connected
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  - id: wifi_connected
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+output:
+  - platform: gpio
+    pin:
+      number: GPIO5
+      inverted: true
+    id: blue_status_output
+  - platform: ledc
+    pin: GPIO27
+    id: display_backlight_pwm
+    frequency: 1000 Hz
+
+light:
+  - platform: binary
+    name: "Blue Status LED"
+    id: blue_status_led
+    output: blue_status_output
+    restore_mode: ALWAYS_OFF
+  - platform: monochromatic
+    name: "Display Backlight"
+    output: display_backlight_pwm
+    restore_mode: RESTORE_DEFAULT_ON
+
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+
+http_request:
+  id: pi4_http
+  timeout: 10s
+  verify_ssl: false
+
+online_image:
+  - id: bedside_image
+    http_request_id: pi4_http
+    url: "http://192.168.178.5:8080/display.jpg"
+    format: JPEG
+    type: RGB565
+    resize: 120x140
+    buffer_size: 4096
+    update_interval: never
+    on_download_finished:
+      then:
+        - component.update: bedside_st7789
+        - mqtt.publish:
+            topic: bedside_controller/display/image_status/state
+            payload: !lambda 'return cached ? "ready_cached" : "ready";'
+            retain: true
+    on_error:
+      then:
+        - mqtt.publish:
+            topic: bedside_controller/display/image_status/state
+            payload: error
+            retain: true
+
+interval:
+  - interval: 500ms
+    then:
+      - if:
+          condition:
+            lambda: 'return !id(wifi_connected) && !id(mqtt_connected);'
+          then:
+            - light.toggle: blue_status_led
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: 'return id(wifi_connected) && !id(mqtt_connected);'
+          then:
+            - light.toggle: blue_status_led
+
+one_wire:
+  - platform: gpio
+    pin: GPIO32
+
+sensor:
+  - platform: dallas_temp
+    name: "Raumtemperatur"
+    id: raumtemperatur
+    update_interval: 10s
+  - platform: adc
+    pin: GPIO35
+    name: "Umgebungshelligkeit Spannung"
+    id: ldr_voltage
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+    attenuation: 12db
+    update_interval: 0.5s
+  - platform: template
+    name: "Umgebungshelligkeit"
+    id: ldr_percent
+    unit_of_measurement: "%"
+    icon: "mdi:brightness-6"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 0.5s
+    lambda: |-
+      if (!isnan(id(ldr_voltage).state)) {
+        float percent = (id(ldr_voltage).state / 3.3f) * 100.0f;
+        if (percent < 0.0f) percent = 0.0f;
+        if (percent > 100.0f) percent = 100.0f;
+        return percent;
+      }
+      return {};
+
+display:
+  - platform: tm1638
+    id: tm1638_display
+    stb_pin: GPIO25
+    clk_pin: GPIO26
+    dio_pin: GPIO33
+    intensity: 5
+    update_interval: 100ms
+    lambda: |-
+      it.printf("%-8.8s", id(tm1638_display_text).state.c_str());
+  - platform: st7789v
+    id: bedside_st7789
+    model: CUSTOM
+    width: 240
+    height: 280
+    cs_pin: GPIO21
+    dc_pin: GPIO16
+    reset_pin: GPIO17
+    offset_width: 20
+    offset_height: 0
+    eightbitcolor: true
+    data_rate: 10MHz
+    update_interval: never
+    lambda: |-
+      it.fill(Color::BLACK);
+      auto *image = id(bedside_image);
+      for (int y = 0; y < image->get_height(); y++) {
+        for (int x = 0; x < image->get_width(); x++) {
+          it.filled_rectangle(x * 2, y * 2, 2, 2, image->get_pixel(x, y));
+        }
+      }
+
+text_sensor:
+  - platform: mqtt_subscribe
+    name: "TM1638 Anzeige"
+    id: tm1638_display_text
+    topic: bedside_controller/tm1638_display/set
+    on_value:
+      then:
+        - component.update: tm1638_display
+
+number:
+  - platform: template
+    name: "TM1638 Helligkeit"
+    id: tm1638_brightness
+    icon: "mdi:brightness-percent"
+    min_value: 0
+    max_value: 8
+    step: 1
+    initial_value: 5
+    restore_value: true
+    optimistic: true
+    set_action:
+      then:
+        - lambda: |-
+            id(tm1638_display).set_intensity(static_cast<uint8_t>(x));
+
+binary_sensor:
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 Taste 1"
+    key: 0
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 Taste 2"
+    key: 1
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 Taste 3"
+    key: 2
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 Taste 4"
+    key: 3
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 Taste 5"
+    key: 4
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 Taste 6"
+    key: 5
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 Taste 7"
+    key: 6
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 Taste 8"
+    key: 7
+
+switch:
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 LED 1"
+    id: tm1638_led_1
+    led: 0
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 LED 2"
+    id: tm1638_led_2
+    led: 1
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 LED 3"
+    id: tm1638_led_3
+    led: 2
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 LED 4"
+    id: tm1638_led_4
+    led: 3
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 LED 5"
+    id: tm1638_led_5
+    led: 4
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 LED 6"
+    id: tm1638_led_6
+    led: 5
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 LED 7"
+    id: tm1638_led_7
+    led: 6
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: tm1638
+    tm1638_id: tm1638_display
+    name: "TM1638 LED 8"
+    id: tm1638_led_8
+    led: 7
+    restore_mode: RESTORE_DEFAULT_OFF
+
+# --- Weitere Hardware aktuell deaktiviert. Schrittweise OTA-aktivieren ---
+# MAX98357A geplant:
+# DIN=GPIO14, BCLK=GPIO19, LRCLK=GPIO22, SD=GPIO13

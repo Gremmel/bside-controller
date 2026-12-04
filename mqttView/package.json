@@ -1,0 +1,16 @@
+{
+  "name": "mqtt-status-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lokale Webansicht für ESPHome/MQTT-Statuswerte",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mqtt": "^5.14.1",
+    "ws": "^8.18.3"
+  }
+}

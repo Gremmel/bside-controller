@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bedside Controller – MQTT Status</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Live-Monitor</p>
+        <h1>Bedside Controller</h1>
+      </div>
+      <div id="mqttBadge" class="badge connecting">
+        <span class="dot"></span>
+        <span id="mqttState">Verbinde…</span>
+      </div>
+    </header>
+
+    <section class="summary-grid">
+      <article class="summary-card">
+        <span>Broker</span>
+        <strong id="broker">–</strong>
+      </article>
+      <article class="summary-card">
+        <span>MQTT-Präfix</span>
+        <strong id="topicPrefix">–</strong>
+      </article>
+      <article class="summary-card">
+        <span>Aktive Entitäten</span>
+        <strong id="activeEntityCount">0</strong>
+      </article>
+      <article class="summary-card">
+        <span>Letztes Update</span>
+        <strong id="lastUpdate">–</strong>
+      </article>
+    </section>
+
+    <p id="errorBox" class="error hidden"></p>
+
+    <section>
+      <div class="section-heading">
+        <h2>ST7789 Display-Bild</h2>
+        <span id="imageStatus">Warte auf Update</span>
+      </div>
+      <form id="imageForm" class="image-form">
+        <label for="imageUrl">Bild-URL</label>
+        <div class="image-controls">
+          <input id="imageUrl" type="url" value="http://192.168.178.5:8080/display.jpg" required>
+          <button type="submit">URL setzen und laden</button>
+          <button id="imageRefreshButton" type="button">Neu laden</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <div class="section-heading">
+        <h2>TM1638 Bedienfeld</h2>
+        <span>8 Tasten, 8 LEDs und Anzeige</span>
+      </div>
+      <div class="tm1638-panel">
+        <form id="displayForm" class="display-form">
+          <label for="displayInput">7-Segment-Anzeige</label>
+          <div class="display-controls">
+            <input id="displayInput" type="text" maxlength="8" autocomplete="off" placeholder="Bis zu 8 Zeichen">
+            <button type="submit">Anzeigen</button>
+          </div>
+        </form>
+        <div class="brightness-control">
+          <label for="brightnessInput">Helligkeit <output id="brightnessValue">5</output></label>
+          <input id="brightnessInput" type="range" min="0" max="8" step="1" value="5">
+          <button id="brightnessButton" type="button">Helligkeit setzen</button>
+        </div>
+        <div>
+          <span class="control-label">Taster</span>
+          <div id="tm1638KeyGrid" class="tm1638-key-grid"></div>
+        </div>
+        <div>
+          <span class="control-label">LEDs</span>
+          <div id="tm1638LedGrid" class="tm1638-led-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-heading">
+        <h2>Gerätezustand</h2>
+        <span>nur aus der ESPHome-YAML</span>
+      </div>
+      <div id="entityGrid" class="entity-grid">
+        <div class="empty-state">Warte auf MQTT-Werte…</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

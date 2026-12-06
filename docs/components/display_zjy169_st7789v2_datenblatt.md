@@ -65,16 +65,14 @@ Typische Reihenfolge (Rückseite, wie von dir beschrieben):
 - Häufig sind `x_offset`/`y_offset` nötig (je nach Modulcharge)
 - `BLK` kann als `output` (PWM/LEDC) für Helligkeit geführt werden
 
-## Beispiel-Pinplanung gemeinsam mit deinen Modulen
-Um Konflikte mit TM1638/DS18B20 zu vermeiden, z. B.:
+## Beispiel-Pinplanung
+Um Konflikte mit DS18B20 zu vermeiden, z. B.:
 - `Display SCK` -> GPIO18
 - `Display MOSI` -> GPIO23
 - `Display CS` -> GPIO21
 - `Display DC` -> GPIO16
 - `Display RES` -> GPIO17
 - `Display BLK` -> GPIO27 (PWM)
-
-Dann TM1638 und DS18B20 auf andere freie GPIOs legen.
 
 ## Typische Fehlerquellen
 1. Versorgung mit 5 V statt 3,3 V

@@ -32,7 +32,6 @@
 - Display: 18 (SCK), 23 (MOSI), 21 (CS), 16 (DC), 17 (RES), 27 (BLK)
 - DS18B20: 32
 - LDR: 35
-- TM1638: 25/26/33; 5V über Pegelwandler empfohlen, 3,3V-Direktbetrieb als Testvariante
 - MAX98357A geplant: 14 (DIN), 19 (BCLK), 22 (LRCLK), 13 (SD)
 
 ## ESPHome-Boardprofil
@@ -63,12 +62,6 @@
 ### LDR
 - Spannungsteiler `LDR -> 10kΩ -> GND`
 - Messpunkt -> `GPIO35`
-
-### TM1638
-- `STB` -> `GPIO25`
-- `CLK` -> `GPIO26`
-- `DIO` -> `GPIO33`
-- Signale über 4-Kanal-Pegelwandler 3,3V <-> 5V
 
 ### MAX98357A geplant
 - `DIN` -> `GPIO14`

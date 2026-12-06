@@ -20,10 +20,6 @@ flowchart LR
     EBL[GPIO27 BL PWM]
     ESTATUS[GPIO5 Blue LED active-low]
 
-    ETSTB[GPIO25 TM_STB]
-    ETCLK[GPIO26 TM_CLK]
-    ETDIO[GPIO33 TM_DIO]
-
     EDQ[GPIO32 1WIRE_DQ]
   end
 
@@ -46,28 +42,6 @@ flowchart LR
     SGND[GND]
   end
 
-  %% TM1638
-  subgraph U4[TM1638]
-    TVCC[VCC 5V]
-    TGND[GND]
-    TSTB[STB]
-    TCLK[CLK]
-    TDIO[DIO]
-  end
-
-  %% Level Shifter
-  subgraph U5[4CH Level Shifter BSS138]
-    LV[LV 3V3]
-    HV[HV 5V]
-    LGND[GND]
-    LV1[LV1]
-    LV2[LV2]
-    LV3[LV3]
-    HV1[HV1]
-    HV2[HV2]
-    HV3[HV3]
-  end
-
   %% Display wiring
   ESCK --- DSCK
   EMOSI --- DMOSI
@@ -87,19 +61,6 @@ flowchart LR
   R1[[R1 4.7k]]
   E3V3 --- R1 --- SDQ
 
-  %% TM power wiring
-  E5V --- TVCC
-  EGND --- TGND
-
-  %% Level Shifter power
-  E3V3 --- LV
-  E5V --- HV
-  EGND --- LGND
-
-  %% TM signals via Level Shifter
-  ETSTB --- LV1 --- HV1 --- TSTB
-  ETCLK --- LV2 --- HV2 --- TCLK
-  ETDIO --- LV3 --- HV3 --- TDIO
 ```
 
 ## Pin-Matrix (kurz)
@@ -113,23 +74,6 @@ flowchart LR
 | ST7789V2 | RES | GPIO17 |
 | ST7789V2 | BLK | GPIO27 (PWM) |
 | DS18B20 | DQ | GPIO32 + 4.7k Pull-up nach 3V3 |
-| TM1638 | STB | GPIO25 |
-| TM1638 | CLK | GPIO26 |
-| TM1638 | DIO | GPIO33 |
-
-## Alternative: TM1638 direkt mit 3,3V testen
-
-Der dargestellte Pegelwandler ist die sichere Variante für ein mit 5V versorgtes TM1638. Für einen ersten Versuch ohne Pegelwandler:
-
-| TM1638 | Verbindung |
-|---|---|
-| VCC | 3V3 |
-| GND | GND |
-| STB | GPIO25 |
-| CLK | GPIO26 |
-| DIO | GPIO33 |
-
-`DIO` darf bei 5V-Modulversorgung nicht direkt am ESP32 angeschlossen werden.
 
 ## Nutzung in VS Code
 1. Datei in VS Code öffnen.

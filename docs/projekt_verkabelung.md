@@ -2,7 +2,7 @@
 
 ## Ziel
 Kompaktes Bedside-Controller-Projekt mit:
-- `Wemos LoLin32 V1.0.0 (ESP32-WROOM-32)`
+- `ESP32-S3-N16R8`
 - `ST7789V2` 1,69" TFT (240x280)
 - `DS18B20` Temperatursensor
 - Steuerung/Anbindung per `MQTT`
@@ -10,16 +10,17 @@ Kompaktes Bedside-Controller-Projekt mit:
 ## Ordnerstruktur
 - [components/ds18b20_datenblatt.md](components/ds18b20_datenblatt.md)
 - [components/display_zjy169_st7789v2_datenblatt.md](components/display_zjy169_st7789v2_datenblatt.md)
-- [components/wemos_lolin32_v1_datenblatt.md](components/wemos_lolin32_v1_datenblatt.md)
+- [components/esp32_s3_n16r8_pinout_datenblatt.md](components/esp32_s3_n16r8_pinout_datenblatt.md)
 - Bilder in [raw](raw)
 - ESPHome-Konfiguration in [../esphome/bedside_controller.yaml](../esphome/bedside_controller.yaml)
 
 ## Finale Pin-Matrix (konfliktarm)
 
 ## Versorgung (verbindlich)
-- Einspeisung: `5V` über USB-Netzteil in den `Wemos LoLin32 V1.0.0`.
-- Eingebaute blaue Status-LED: `GPIO5`, active-low.
-- `3V3` wird **vom Onboard-Regler des Wemos/ESP32-Boards** bereitgestellt.
+- Einspeisung: `5V` über USB-Netzteil in das ESP32-S3-N16R8-Board.
+- Das Board verfügt über eine adressierbare RGB-LED an `GPIO48`.
+- Statusfarbe: Rot ohne WLAN, Orange mit WLAN ohne MQTT, Grün bei vollständiger MQTT-Verbindung.
+- `3V3` wird **vom Onboard-Regler des ESP32-S3-Boards** bereitgestellt.
 - Externer 3,3V-Regler (`MCP1702`) wird in diesem Projekt **nicht** verwendet.
 
 Empfehlung Netzteil:
@@ -29,13 +30,13 @@ Empfehlung Netzteil:
 | Display-Pin | ESP32-Pin |
 |---|---|
 | `GND` | `GND` |
-| `VCC` | `3V3` (vom Wemos/ESP32-Board) |
-| `SCL/SCK` | `GPIO18` |
-| `SDA/MOSI` | `GPIO23` |
+| `VCC` | `3V3` (vom ESP32-S3-Board) |
+| `SCL/SCK` | `GPIO12` |
+| `SDA/MOSI` | `GPIO11` |
 | `RES` | `GPIO17` |
 | `DC` | `GPIO16` |
-| `CS` | `GPIO21` |
-| `BLK` | `GPIO27` (PWM, active-high) |
+| `CS` | `GPIO10` |
+| `BLK` | `GPIO15` (PWM, active-high) |
 
 Das Display lädt Bilder per HTTP vom aktuellen Entwicklungsrechner unter `http://192.168.178.5:8080/display.jpg`. Das gerenderte Bild sollte ein JPEG mit `240 × 280` Pixeln und möglichst kleiner als 50 kB sein.
 
@@ -51,9 +52,9 @@ MQTT-Steuerung:
 ### DS18B20
 | DS18B20-Pin | ESP32-Pin |
 |---|---|
-| `VDD` | `3V3` (vom Wemos/ESP32-Board) |
+| `VDD` | `3V3` (vom ESP32-S3-Board) |
 | `GND` | `GND` |
-| `DQ` | `GPIO32` |
+| `DQ` | `GPIO8` |
 
 Zusatz:
 - `4,7 kΩ` Pull-up zwischen `DQ` und `3V3`.
@@ -61,11 +62,11 @@ Zusatz:
 ### Fotowiderstand / LDR (numerischer Messwert)
 | LDR-Seite | Verbindung |
 |---|---|
-| `LDR 1` | `3V3` vom Wemos/ESP32-Board |
-| `LDR 2 / 10kΩ` | `GPIO35` |
+| `LDR 1` | `3V3` vom ESP32-S3-Board |
+| `LDR 2 / 10kΩ` | `GPIO4` |
 | `10kΩ` | `GND` |
 
-Der `10kΩ`-Widerstand ist fest nach `GND` geschaltet. `GPIO35` ist nur Eingang und daher gut für ADC geeignet.
+Der `10kΩ`-Widerstand ist fest nach `GND` geschaltet. `GPIO4` liegt auf ADC1 und bleibt damit für analoge Messungen bei aktivem WLAN geeignet.
 
 In der Hauptkonfiguration werden zwei Werte veröffentlicht:
 - `Umgebungshelligkeit Spannung` in Volt
@@ -77,9 +78,9 @@ Die Prozentangabe dient zunächst als technisch einfache Helligkeitsstufe und wi
 | MAX98357A-Pin | ESP32-Pin |
 |---|---|
 | `DIN` | `GPIO14` |
-| `BCLK` | `GPIO19` |
-| `LRCLK/LRC` | `GPIO22` |
-| `SD/Shutdown` | `GPIO13` |
+| `BCLK` | `GPIO13` |
+| `LRCLK/LRC` | `GPIO18` |
+| `SD/Shutdown` | `GPIO7` |
 | `VIN` | `5V` oder `3V3` gemäß Modul |
 | `GND` | gemeinsames `GND` |
 
@@ -96,7 +97,7 @@ Die Lautstärke wird softwareseitig über ESPHome/HA geregelt. Geplante Fähigke
 - Kein zusätzlicher externen MOSFET nötig.
 - `BLK = GND/LOW` -> Backlight aus.
 - `BLK = 3V3/HIGH` -> Backlight an.
-- ESPHome-PWM über `GPIO27`: 0 % = aus, 100 % = volle Helligkeit.
+- ESPHome-PWM über `GPIO15`: 0 % = aus, 100 % = volle Helligkeit.
 
 ## Nächste Schritte
 1. Verdrahten nach Pin-Matrix.

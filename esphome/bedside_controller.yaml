@@ -1,9 +1,18 @@
 esphome:
   name: bedside-controller
   friendly_name: Bedside Controller
+  on_boot:
+    priority: -100
+    then:
+      - light.turn_on:
+          id: status_rgb_led
+          red: 100%
+          green: 0%
+          blue: 0%
+          brightness: 100%
 
 esp32:
-  board: lolin32
+  board: esp32-s3-devkitc-1
   framework:
     type: arduino
 
@@ -21,23 +30,41 @@ wifi:
 
   on_connect:
     then:
-      - lambda: 'id(wifi_connected) = true;'
       - component.update: bedside_image
+      - light.turn_on:
+          id: status_rgb_led
+          red: 100%
+          green: 45%
+          blue: 0%
+          brightness: 100%
   on_disconnect:
     then:
-      - lambda: 'id(wifi_connected) = false;'
+      - light.turn_on:
+          id: status_rgb_led
+          red: 100%
+          green: 0%
+          blue: 0%
+          brightness: 100%
 
 mqtt:
   broker: !secret mqtt_broker
   topic_prefix: bedside_controller
   on_connect:
     then:
-      - lambda: 'id(mqtt_connected) = true;'
-      - light.turn_on: blue_status_led
+      - light.turn_on:
+          id: status_rgb_led
+          red: 0%
+          green: 100%
+          blue: 0%
+          brightness: 100%
   on_disconnect:
     then:
-      - lambda: 'id(mqtt_connected) = false;'
-      - light.turn_off: blue_status_led
+      - light.turn_on:
+          id: status_rgb_led
+          red: 100%
+          green: 45%
+          blue: 0%
+          brightness: 100%
   on_message:
     - topic: bedside_controller/display/image_url/set
       then:
@@ -57,32 +84,20 @@ mqtt:
             retain: true
         - component.update: bedside_image
 
-globals:
-  - id: mqtt_connected
-    type: bool
-    restore_value: false
-    initial_value: "false"
-  - id: wifi_connected
-    type: bool
-    restore_value: false
-    initial_value: "false"
-
 output:
-  - platform: gpio
-    pin:
-      number: GPIO5
-      inverted: true
-    id: blue_status_output
   - platform: ledc
-    pin: GPIO27
+    pin: GPIO15
     id: display_backlight_pwm
     frequency: 1000 Hz
 
 light:
-  - platform: binary
-    name: "Blue Status LED"
-    id: blue_status_led
-    output: blue_status_output
+  - platform: esp32_rmt_led_strip
+    id: status_rgb_led
+    name: "Status RGB LED"
+    pin: GPIO48
+    num_leds: 1
+    channel_colors: GRB
+    chipset: WS2812
     restore_mode: ALWAYS_OFF
   - platform: monochromatic
     name: "Display Backlight"
@@ -90,16 +105,17 @@ light:
     restore_mode: RESTORE_DEFAULT_ON
 
 spi:
-  clk_pin: GPIO18
-  mosi_pin: GPIO23
+  clk_pin: GPIO12
+  mosi_pin: GPIO11
 
 http_request:
   id: pi4_http
   timeout: 10s
   verify_ssl: false
 
-online_image:
-  - id: bedside_image
+image:
+  - platform: online_image
+    id: bedside_image
     http_request_id: pi4_http
     url: "http://192.168.178.5:8080/display.jpg"
     format: JPEG
@@ -121,25 +137,9 @@ online_image:
             payload: error
             retain: true
 
-interval:
-  - interval: 500ms
-    then:
-      - if:
-          condition:
-            lambda: 'return !id(wifi_connected) && !id(mqtt_connected);'
-          then:
-            - light.toggle: blue_status_led
-  - interval: 1s
-    then:
-      - if:
-          condition:
-            lambda: 'return id(wifi_connected) && !id(mqtt_connected);'
-          then:
-            - light.toggle: blue_status_led
-
 one_wire:
   - platform: gpio
-    pin: GPIO32
+    pin: GPIO8
 
 sensor:
   - platform: dallas_temp
@@ -147,7 +147,7 @@ sensor:
     id: raumtemperatur
     update_interval: 10s
   - platform: adc
-    pin: GPIO35
+    pin: GPIO4
     name: "Umgebungshelligkeit Spannung"
     id: ldr_voltage
     unit_of_measurement: "V"
@@ -179,7 +179,7 @@ display:
     model: CUSTOM
     width: 240
     height: 280
-    cs_pin: GPIO21
+    cs_pin: GPIO10
     dc_pin: GPIO16
     reset_pin: GPIO17
     offset_width: 20
@@ -199,4 +199,4 @@ display:
 
 # --- Weitere Hardware aktuell deaktiviert. Schrittweise OTA-aktivieren ---
 # MAX98357A geplant:
-# DIN=GPIO14, BCLK=GPIO19, LRCLK=GPIO22, SD=GPIO13
+# DIN=GPIO14, BCLK=GPIO13, LRCLK=GPIO18, SD=GPIO7

@@ -9,9 +9,9 @@
 | MAX98357A-Pin | ESP32-Pin |
 |---|---|
 | DIN | GPIO14 |
-| BCLK | GPIO19 |
-| LRCLK/LRC | GPIO22 |
-| SD/Shutdown | GPIO13 |
+| BCLK | GPIO13 |
+| LRCLK/LRC | GPIO18 |
+| SD/Shutdown | GPIO7 |
 | VIN | 5V oder 3V3 gemäß Modulbestückung |
 | GND | GND |
 

@@ -39,9 +39,9 @@ Typische Reihenfolge (Rückseite, wie von dir beschrieben):
 - `GND` -> `GND`
 
 ### SPI-Signale
-- `SCL` -> `GPIO18` (`SCK`)
-- `SDA` -> `GPIO23` (`MOSI`)
-- `CS` -> `GPIO21` (robust, nicht-Strapping)
+- `SCL` -> `GPIO12` (`SCK`)
+- `SDA` -> `GPIO11` (`MOSI`)
+- `CS` -> `GPIO10`
 - `DC` -> `GPIO16`
 - `RES` -> `GPIO17`
 
@@ -51,7 +51,7 @@ Typische Reihenfolge (Rückseite, wie von dir beschrieben):
   - `BLK = 3V3/HIGH` -> Backlight aktiv
   - `BLK = GND/LOW` -> Backlight aus
 - Ohne externe Beschaltung bzw. mit offenem/entspanntem Pin kann das Backlight laut Modulverhalten eingeschaltet sein.
-- `GPIO27` kann das Modul direkt mit PWM ansteuern; zusätzlicher MOSFET ist nicht nötig.
+- `GPIO15` kann das Modul direkt mit PWM ansteuern; zusätzlicher MOSFET ist nicht nötig.
 - PWM-Dimmung: 0 % = aus, 100 % = volle Helligkeit.
 
 ## Wichtig für Spannungspegel
@@ -67,12 +67,12 @@ Typische Reihenfolge (Rückseite, wie von dir beschrieben):
 
 ## Beispiel-Pinplanung
 Um Konflikte mit DS18B20 zu vermeiden, z. B.:
-- `Display SCK` -> GPIO18
-- `Display MOSI` -> GPIO23
-- `Display CS` -> GPIO21
+- `Display SCK` -> GPIO12
+- `Display MOSI` -> GPIO11
+- `Display CS` -> GPIO10
 - `Display DC` -> GPIO16
 - `Display RES` -> GPIO17
-- `Display BLK` -> GPIO27 (PWM)
+- `Display BLK` -> GPIO15 (PWM)
 
 ## Typische Fehlerquellen
 1. Versorgung mit 5 V statt 3,3 V

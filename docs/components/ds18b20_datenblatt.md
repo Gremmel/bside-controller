@@ -31,11 +31,11 @@
 
 - `VDD` -> `3V3` am ESP32
 - `GND` -> `GND` am ESP32
-- `DQ` -> freier GPIO am ESP32 (im Projekt: `GPIO32`)
+- `DQ` -> freier GPIO am ESP32-S3 (im Projekt: `GPIO8`)
 - **Pull-up-Widerstand 4,7 kΩ** zwischen `DQ` und `3V3`
 
 Skizze (logisch):
-- `3V3 ---[4.7k]--- DQ --- GPIO32`
+- `3V3 ---[4.7k]--- DQ --- GPIO8`
 - `GND ----------------------- GND`
 - `VDD ----------------------- 3V3`
 
@@ -49,7 +49,7 @@ Skizze (logisch):
 - Mehrere DS18B20 können am selben Datenpin betrieben werden; Auswahl über Sensoradresse.
 
 ## Beispiel (Schema, noch nicht final)
-- `one_wire` auf `GPIO32`
+- `one_wire` auf `GPIO8`
 - `dallas_temp` mit `update_interval: 10s`
 
 ## Typische Fehlerquellen

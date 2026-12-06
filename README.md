@@ -1,6 +1,6 @@
 # ESPHome Bedside Controller – Übergabe für neuen Chat
 
-Dieses Repository enthält die aktuelle Planung für einen Nachttisch-Controller auf Basis eines `Wemos LoLin32 V1.0.0 (ESP32-WROOM-32)` mit `ESPHome` und `MQTT`.
+Dieses Repository enthält die aktuelle Planung für einen Nachttisch-Controller auf Basis eines `ESP32-S3-N16R8` mit `ESPHome` und `MQTT`.
 
 ## Wichtige Arbeitsregel für jeden neuen Chat/Assistenten
 **Diese Datei ist die zentrale Übergabequelle.**
@@ -37,24 +37,24 @@ Ein kompakter Controller neben dem Bett mit:
 - Audioausgabe geplant: `MAX98357A/I2S` für Töne, Alarm-/Bestätigungstöne und später MP3.
 
 ## Aktueller Stand
-- Aktuelles Controller-Board: `Wemos LoLin32 V1.0.0 (ESP32-WROOM-32)`.
+- Aktuelles Controller-Board: `ESP32-S3-N16R8`.
 - Komponenten-Dokumentation ist erstellt.
 - Verdrahtungsübersicht ist erstellt.
 - Erste ESPHome-Hauptkonfiguration ist erstellt.
 - Mehrere Schaltplan-Formate sind vorhanden (SVG, Mermaid, Draw.io).
-- Robuste Pinanpassung umgesetzt: `Display CS` auf `GPIO21`, `DS18B20 DQ` auf `GPIO32`.
+- Pinbelegung auf den ESP32-S3-N16R8 angepasst: Display-SPI auf GPIO12/11/10, DS18B20 auf GPIO8 und LDR auf ADC1 GPIO4.
 - `MAX98357A/I2S` ist geplant und als Pinreservierung dokumentiert.
 - MQTT-Konfiguration auf Broker **ohne Benutzer/Passwort** angepasst.
-- Blaue Board-LED am LoLin32: `GPIO5`, active-low (`LOW` = LED an).
-- Foto­widerstand numerisch über `GPIO35` (Spannung und 0–100 %).
+- Die RGB-LED des ESP32-S3-Boards an `GPIO48` zeigt den Betriebszustand: Rot ohne WLAN, Orange mit WLAN ohne MQTT, Grün bei vollständiger MQTT-Verbindung.
+- Foto­widerstand numerisch über ADC1 `GPIO4` (Spannung und 0–100 %).
 - Hauptkonfiguration enthält DS18B20 und den LDR-Wert.
 - ST7789-CUSTOM-Konfiguration mit `offset_width: 0` und `offset_height: 0` validiert.
 - Lokale MQTT-Weboberfläche: [esphome/mqttView](esphome/mqttView), inklusive LDR und Statusinformationen.
 
 ## Aktiver Inbetriebnahme-Schritt
-- Aktiv: WLAN, MQTT, OTA, API, Status-LED und DS18B20 auf GPIO32.
+- Aktiv: WLAN, MQTT, OTA, API und DS18B20 auf GPIO8.
 - DS18B20-Pull-up: `4.7kΩ` zwischen DQ und 3V3.
-- LDR aktiv auf `GPIO35` (Spannung und normalisierte 0–100-%-Stufe).
+- LDR aktiv auf `GPIO4` (ADC1, Spannung und normalisierte 0–100-%-Stufe).
 - ST7789V2 aktiv mit HTTP-Bildanzeige. Standardbild: `http://192.168.178.5:8080/display.jpg` (JPEG, 240 × 280).
 - ST7789V2: `offset_width: 20` für den 20-Zeilen-Startbereich im 240×320-RAM des Controllers und SPI mit 10 MHz für stabile Steckbrettleitungen.
 - Online-Bilder werden wegen des begrenzten ESP32-RAM intern auf 120×140 dekodiert und beim Zeichnen 2-fach auf 240×280 skaliert.
@@ -76,7 +76,7 @@ Ein kompakter Controller neben dem Bett mit:
 - Secrets-Vorlage: [esphome/secrets.yaml.example](esphome/secrets.yaml.example)
 - DS18B20-Doku: [docs/components/ds18b20_datenblatt.md](docs/components/ds18b20_datenblatt.md)
 - Display-Doku: [docs/components/display_zjy169_st7789v2_datenblatt.md](docs/components/display_zjy169_st7789v2_datenblatt.md)
-- LoLin32-Board-Doku: [docs/components/wemos_lolin32_v1_datenblatt.md](docs/components/wemos_lolin32_v1_datenblatt.md)
+- ESP32-S3-N16R8-Board-Doku: [docs/components/esp32_s3_n16r8_pinout_datenblatt.md](docs/components/esp32_s3_n16r8_pinout_datenblatt.md)
 - MAX98357A-Doku: [docs/components/max98357a_datenblatt.md](docs/components/max98357a_datenblatt.md)
 - Draw.io-Schaltplan: [docs/projekt_schaltplan.drawio](docs/projekt_schaltplan.drawio)
 - Normstil-SVG-Plan: [docs/projekt_schaltplan_normstil.svg](docs/projekt_schaltplan_normstil.svg)
@@ -84,26 +84,26 @@ Ein kompakter Controller neben dem Bett mit:
 
 ## Vereinbarte Pinbelegung (aktuell)
 ### Display `ST7789V2`
-- `SCK` -> `GPIO18`
-- `MOSI` -> `GPIO23`
-- `CS` -> `GPIO21`
+- `SCK` -> `GPIO12`
+- `MOSI` -> `GPIO11`
+- `CS` -> `GPIO10`
 - `DC` -> `GPIO16`
 - `RES` -> `GPIO17`
-- `BLK` -> `GPIO27` (PWM, active-high; kein zusätzlicher MOSFET nötig, onboard geschaltet)
+- `BLK` -> `GPIO15` (PWM, active-high; kein zusätzlicher MOSFET nötig, onboard geschaltet)
 - `VCC` -> `3V3`
 - `GND` -> `GND`
 
 ### `DS18B20`
-- `DQ` -> `GPIO32`
-- `VDD` -> `3V3` (vom Wemos/ESP32-Board)
+- `DQ` -> `GPIO8`
+- `VDD` -> `3V3` (vom ESP32-S3-Board)
 - `GND` -> `GND`
 - Pull-up: `4.7kΩ` zwischen `DQ` und `3V3`
 
 ### `MAX98357A` (geplant)
 - `DIN` -> `GPIO14`
-- `BCLK` -> `GPIO19`
-- `LRCLK/LRC` -> `GPIO22`
-- `SD/Shutdown` -> `GPIO13` (LOW = lautlos aus, HIGH = Audio aktiv)
+- `BCLK` -> `GPIO13`
+- `LRCLK/LRC` -> `GPIO18`
+- `SD/Shutdown` -> `GPIO7` (LOW = lautlos aus, HIGH = Audio aktiv)
 - `VIN` -> `5V` laut Modulangabe, alternativ `3V3` gemäß Boardbestückung
 - `GND` -> gemeinsames `GND`
 
@@ -120,9 +120,9 @@ Geplante Audiofähigkeit:
 
 ## Versorgungskonzept (5V-Netzteil)
 - Gesamtversorgung über kleines, stabiles `5V`-USB-Netzteil.
-- `Wemos LoLin32 V1.0.0` über USB oder kompatiblen 5V/VIN-Pfad versorgen.
+- `ESP32-S3-N16R8` über USB oder den 5V-Pin versorgen.
 - `3.3V` für Logik/Display bevorzugt vom Onboard-Regler des ESP32-Boards nutzen.
-- Diese Entscheidung ist für das Projekt fest: **3.3V kommt vom Wemos/ESP32-Board**.
+- Diese Entscheidung ist für das Projekt fest: **3.3V kommt vom ESP32-S3-Board**.
 
 ### MCP1702-3302E/TO vs. Onboard-Regler
 - Für den aktuellen Aufbau ist der **Onboard-3.3V-Regler** des ESP32 meist die beste und einfachste Lösung.
@@ -146,7 +146,7 @@ In [esphome/bedside_controller.yaml](esphome/bedside_controller.yaml):
 - SPI-Grundsetup
 - Display (`st7789v`) mit einfacher Textausgabe
 - `DS18B20` über `one_wire` + `dallas_temp`
-- LDR über `adc` auf `GPIO35`: Spannung und normalisierte 0–100-%-Stufe
+- LDR über `adc` auf `GPIO4` (ADC1): Spannung und normalisierte 0–100-%-Stufe
 - Backlight als `light` über PWM (`ledc`)
 
 ## Was als Nächstes zu tun ist
@@ -158,12 +158,11 @@ In [esphome/bedside_controller.yaml](esphome/bedside_controller.yaml):
 ## Schnelltest ohne Verdrahtung
 Der Smoke-Test wurde verworfen. Für den aktuellen Stand wird ausschließlich die Hauptkonfiguration verwendet.
 
-## Eingebaute LoLin32-LED
-- `GPIO5`, active-low: `LOW` = LED an, `HIGH` = LED aus
-- **500ms-Takt:** kein WLAN und kein MQTT
-- **1s-Takt:** WLAN verbunden, MQTT noch nicht verbunden
-- **Dauerlicht:** MQTT verbunden
-- Die Zustände werden über ESPHome-`wifi.on_connect/on_disconnect` und `mqtt.on_connect/on_disconnect` gesetzt.
+## Eingebaute ESP32-S3-RGB-LED
+- Die RGB-LED ist an `GPIO48` angebunden.
+- **Rot:** keine WLAN-Verbindung oder Startphase
+- **Orange:** WLAN verbunden, MQTT noch nicht verbunden
+- **Grün:** WLAN und MQTT verbunden, Controller betriebsbereit
 
 ## Offene Entscheidungen
 - Feine UI-Logik auf Display (Statusseiten, Uhrzeit, MQTT-States).
@@ -186,8 +185,8 @@ Standardwerte:
 
 Die App zeigt aktuell:
 - Gerätestatus
-- blaue Status-LED
-- Raumtemperatur aus dem DS18B20 auf GPIO32
+- LDR-Messwert
+- Raumtemperatur aus dem DS18B20 auf GPIO8
 
 Rohe MQTT-Topics, Discovery-/Debug-Daten und nicht aktive Hardware werden ausgeblendet.
 Die Werte werden per WebSocket live aktualisiert.

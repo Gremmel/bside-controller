@@ -99,3 +99,15 @@ Das **ESP32-S3-N16R8** ist ein leistungsfähiges Mikrocontroller-Board basierend
    * Die Kanäle von **ADC2** (GPIO11–GPIO18) können nicht oder nur eingeschränkt verwendet werden, wenn die Wi-Fi-Funktion aktiv ist. Für präzise analoge Messungen bei aktivem Wi-Fi sollte bevorzugt **ADC1** (GPIO01–GPIO10) genutzt werden.
 3. **USB Ports:**
    * Das Board verfügt in der Regel über zwei USB-C Anschlüsse: einen für die **USB-to-UART** Bridge (Programmierung/Log) und einen direkt an den **ESP32-S3 Native USB** (GPIO19/GPIO20) angebundenen Port für USB-OTG/CDC/HID-Emulation.
+
+## 5. Aktuelle Projektbelegung
+
+- Display SPI: `SCK GPIO12`, `MOSI GPIO11`, `CS GPIO10`
+- Display-Steuerung: `DC GPIO16`, `RES GPIO17`, `BLK GPIO15`
+- DS18B20: `DQ GPIO8`
+- LDR: `GPIO4` (ADC1)
+- MAX98357A geplant: `DIN GPIO14`, `BCLK GPIO13`, `LRCLK GPIO18`, `SD GPIO7`
+- Die adressierbare RGB-LED an `GPIO48` wird als Statusanzeige verwendet:
+  - Rot: keine WLAN-Verbindung oder Startphase
+  - Orange: WLAN verbunden, MQTT noch nicht verbunden
+  - Grün: WLAN und MQTT verbunden, Controller betriebsbereit

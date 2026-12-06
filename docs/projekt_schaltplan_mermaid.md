@@ -7,20 +7,19 @@ Dieser Plan ist für VS Code gut lesbar (Markdown-Vorschau) und einfacher zu pfl
 ```mermaid
 flowchart LR
   %% Controller
-  subgraph U1[Wemos LoLin32 V1.0.0]
+  subgraph U1[ESP32-S3-N16R8]
     E3V3[3V3]
     E5V[5V/VIN]
     EGND[GND]
 
-    ESCK[GPIO18 SCK]
-    EMOSI[GPIO23 MOSI]
-    ECS[GPIO21 CS]
+    ESCK[GPIO12 SCK]
+    EMOSI[GPIO11 MOSI]
+    ECS[GPIO10 CS]
     EDC[GPIO16 DC]
     ERES[GPIO17 RES]
-    EBL[GPIO27 BL PWM]
-    ESTATUS[GPIO5 Blue LED active-low]
+    EBL[GPIO15 BL PWM]
 
-    EDQ[GPIO32 1WIRE_DQ]
+    EDQ[GPIO8 1WIRE_DQ]
   end
 
   %% Display
@@ -67,13 +66,13 @@ flowchart LR
 
 | Modul | Signal | ESP32 |
 |---|---|---|
-| ST7789V2 | SCK | GPIO18 |
-| ST7789V2 | MOSI | GPIO23 |
-| ST7789V2 | CS | GPIO21 |
+| ST7789V2 | SCK | GPIO12 |
+| ST7789V2 | MOSI | GPIO11 |
+| ST7789V2 | CS | GPIO10 |
 | ST7789V2 | DC | GPIO16 |
 | ST7789V2 | RES | GPIO17 |
-| ST7789V2 | BLK | GPIO27 (PWM) |
-| DS18B20 | DQ | GPIO32 + 4.7k Pull-up nach 3V3 |
+| ST7789V2 | BLK | GPIO15 (PWM) |
+| DS18B20 | DQ | GPIO8 + 4.7k Pull-up nach 3V3 |
 
 ## Nutzung in VS Code
 1. Datei in VS Code öffnen.

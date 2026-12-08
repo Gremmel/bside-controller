@@ -193,11 +193,98 @@ In [esphome/bedside_controller.yaml](esphome/bedside_controller.yaml):
 - MQTT aktuell ohne Auth (`username/password` nicht gesetzt)
 - Auskommentiert: API, SPI, I²C, Display, Touch, VL53L0X, APDS-9960, DS18B20 und Display-Backlight
 
+## ESPHome kompilieren und übertragen
+
+Alle Befehle werden im Stammverzeichnis dieses Projekts ausgeführt.
+
+### Python-Umgebung verwenden
+
+Die vorhandene virtuelle Umgebung aktivieren:
+
+```bash
+source .venv/bin/activate
+```
+
+Danach steht `esphome` direkt zur Verfügung. Alternativ kann jeder Befehl ohne
+Aktivierung mit `.venv/bin/esphome` aufgerufen werden.
+
+Falls die Umgebung noch nicht existiert:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install esphome
+```
+
+Vor dem ersten Kompilieren muss
+[esphome/secrets.yaml](esphome/secrets.yaml) anhand von
+[esphome/secrets.yaml.example](esphome/secrets.yaml.example) angelegt und mit
+den eigenen WLAN- und MQTT-Daten gefüllt werden.
+
+### Konfiguration prüfen
+
+```bash
+esphome config esphome/bedside_controller.yaml
+```
+
+Dieser Befehl prüft die YAML-Datei, kompiliert und überträgt aber noch nichts.
+
+### Nur kompilieren
+
+```bash
+esphome compile esphome/bedside_controller.yaml
+```
+
+Damit wird die Firmware erzeugt, aber noch nicht auf das Board übertragen.
+
+### Erstes Flashen über USB
+
+Das ESP32-S3 per USB anschließen und ausführen:
+
+```bash
+esphome run esphome/bedside_controller.yaml
+```
+
+ESPHome fragt bei mehreren verfügbaren Übertragungswegen nach dem gewünschten
+USB-Gerät. Alternativ kann der Port ausdrücklich angegeben werden:
+
+```bash
+esphome run esphome/bedside_controller.yaml --device /dev/ttyACM0
+```
+
+Der tatsächliche Port kann auch `/dev/ttyACM1` oder `/dev/ttyUSB0` heißen.
+Falls das Board nicht automatisch in den Flashmodus wechselt:
+
+1. `BOOT` gedrückt halten.
+2. `RESET` kurz drücken und wieder loslassen.
+3. `BOOT` loslassen.
+4. Den Flashbefehl erneut ausführen.
+
+`esphome run` kompiliert, flasht und öffnet anschließend die seriellen Logs.
+
+### Spätere Übertragung per OTA
+
+Nach dem ersten erfolgreichen USB-Flash kann über WLAN aktualisiert werden:
+
+```bash
+esphome run esphome/bedside_controller.yaml --device bedside-controller.local
+```
+
+Wenn bereits kompiliert wurde und nur die vorhandene Firmware übertragen
+werden soll:
+
+```bash
+esphome upload esphome/bedside_controller.yaml --device bedside-controller.local
+```
+
+Der Rechner und der ESP32 müssen sich dafür im selben Netzwerk befinden. Falls
+die `.local`-Adresse nicht aufgelöst wird, kann statt
+`bedside-controller.local` die IP-Adresse des Controllers verwendet werden.
+
 ## Was als Nächstes zu tun ist
 1. `secrets.yaml` aus [esphome/secrets.yaml.example](esphome/secrets.yaml.example) erzeugen und echte Werte eintragen.
-2. Hardware nach [docs/projekt_verkabelung.md](docs/projekt_verkabelung.md) verdrahten.
-3. ESPHome kompilieren/flashen und zuerst Display + DS18B20 testen.
-4. Optional: Schaltplan in [docs/projekt_schaltplan.drawio](docs/projekt_schaltplan.drawio) final optisch aufräumen.
+2. ESPHome kompilieren und zunächst den Board-Basistest per USB flashen.
+3. WLAN, MQTT, OTA und die Status-RGB-LED prüfen.
+4. Hardware nach [docs/projekt_verkabelung.md](docs/projekt_verkabelung.md) schrittweise verdrahten und aktivieren.
 
 ## Schnelltest ohne Verdrahtung
 Der Smoke-Test wurde verworfen. Für den aktuellen Stand wird ausschließlich die Hauptkonfiguration verwendet.

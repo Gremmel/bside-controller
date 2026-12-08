@@ -28,10 +28,10 @@ if [[ "${1:-}" == "--serial" ]]; then
   shift
   if [[ -n "${1:-}" ]]; then
     echo "Übertrage per serieller Schnittstelle auf ${1}..."
-    exec esphome upload --device "${1}" "${CONFIG}"
+    exec "${SCRIPT_DIR}/esphome.sh" upload --device "${1}" "${CONFIG}"
   else
     echo "Übertrage per serieller Schnittstelle..."
-    exec esphome upload "${CONFIG}"
+    exec "${SCRIPT_DIR}/esphome.sh" upload "${CONFIG}"
   fi
 fi
 
@@ -44,4 +44,4 @@ if [[ -n "${1:-}" && "${1}" == -* ]]; then
 fi
 
 echo "Übertrage per OTA an ${OTA_HOST}..."
-exec esphome upload --device "${OTA_HOST}" "${CONFIG}"
+exec "${SCRIPT_DIR}/esphome.sh" upload --device "${OTA_HOST}" "${CONFIG}"

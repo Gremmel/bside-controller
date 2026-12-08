@@ -21,6 +21,16 @@
 ## Pinout
 
 ### TO-92-Gehäuse (flache Seite vorne, Pins nach unten)
+
+```text
+  flache Seite zeigt zum Betrachter
+        ┌─────────┐
+        │ DS18B20 │
+        └──┬──┬──┬┘
+           │  │  │
+         GND  DQ VDD
+```
+
 1. `GND`
 2. `DQ` (Data)
 3. `VDD`

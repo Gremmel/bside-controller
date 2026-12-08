@@ -52,16 +52,16 @@ Ein kompakter Controller neben dem Bett mit:
 - Lokale MQTT-Weboberfläche: [esphome/mqttView](esphome/mqttView), inklusive APDS-9960- und Statusinformationen.
 
 ## Aktiver Inbetriebnahme-Schritt
-- Aktiv: WLAN, MQTT, OTA, Logger und die Onboard-RGB-LED auf GPIO48.
-- Deaktiviert: API sowie sämtliche externe Hardware (Display, Touch, VL53L0X, APDS-9960, DS18B20, KY-040, Taster und MAX98357A).
+- Aktiv: WLAN, MQTT, OTA, Logger, die Onboard-RGB-LED auf GPIO48 und der DS18B20 auf GPIO8.
+- Deaktiviert: API sowie die übrige externe Hardware (Display, Touch, VL53L0X, APDS-9960, KY-040, Taster und MAX98357A).
 - Der KiCad-Schaltplan bleibt bis zum erfolgreichen Steckbrett-Prototyp auf seinem bisherigen Stand; APDS-9960 und VL53L0X werden dort später nachgezogen.
 - Ziel: WLAN-/MQTT-/OTA-Verbindung testen, bevor Hardware schrittweise wieder aktiviert wird.
 
 ## Pflege-Checkliste (bei jeder Session aktualisieren)
 - **Stand zuletzt aktualisiert am:** 08.12.2026
 - **Zuletzt geändert von:** Chat-Assistent
-- **Aktueller Stand:** Board-Basistest ohne externe Hardware; nativer KiCad-Zielschaltplan erstellt und mit ERC geprüft.
-- **Nächster sinnvoller Schritt:** Hauptkonfiguration über OTA oder USB übertragen und WLAN/MQTT/OTA testen
+- **Aktueller Stand:** Board-Basistest mit angeschlossenem DS18B20 auf GPIO8; nativer KiCad-Zielschaltplan erstellt und mit ERC geprüft.
+- **Nächster sinnvoller Schritt:** DS18B20-Konfiguration übertragen und Temperaturmesswerte prüfen
 - **Blocker/Probleme:** Aktive MAX98357A-Audio-Implementierung ist noch offen
 
 ## Wichtige Dateien
@@ -191,29 +191,40 @@ In [esphome/bedside_controller.yaml](esphome/bedside_controller.yaml):
 - ESP32-S3-Boardprofil `esp32-s3-devkitc1-n16r8`, `16MB` Flash und `8MB` Octal-PSRAM
 - Aktiv: `wifi`, native OTA, `logger`, `mqtt` und die Onboard-RGB-LED
 - MQTT aktuell ohne Auth (`username/password` nicht gesetzt)
-- Auskommentiert: API, SPI, I²C, Display, Touch, VL53L0X, APDS-9960, DS18B20 und Display-Backlight
+- Aktiv: DS18B20 als Raumtemperatursensor über 1-Wire auf GPIO8
+- Auskommentiert: API, SPI, I²C, Display, Touch, VL53L0X, APDS-9960 und Display-Backlight
 
 ## ESPHome kompilieren und übertragen
 
 Alle Befehle werden im Stammverzeichnis dieses Projekts ausgeführt.
 
-### Python-Umgebung verwenden
+### Feste ESPHome-Version
 
-Die vorhandene virtuelle Umgebung aktivieren:
+Die für das Projekt verbindliche ESPHome-Version steht in
+[requirements-esphome.txt](requirements-esphome.txt). Alle Repository-Skripte
+verwenden automatisch die Python-Umgebung `.venv` und gleichen die installierte
+ESPHome-Version bei Bedarf an. Dadurch werden `config`, `compile`, `run` und
+`upload` auf allen Rechnern mit derselben ESPHome-Version ausgeführt.
+
+Beim ersten Skriptaufruf wird `.venv` falls nötig automatisch erstellt. Die
+Ausführung benötigt dann eine Internetverbindung, um die festgelegte Version und
+ihre Abhängigkeiten zu installieren.
+
+Manuell kann der projektspezifische ESPHome-Wrapper verwendet werden:
+
+```bash
+./esphome/esphome.sh config esphome/bedside_controller.yaml
+```
+
+Die bestehende virtuelle Umgebung kann alternativ explizit aktiviert werden:
 
 ```bash
 source .venv/bin/activate
+esphome version
 ```
 
-Danach steht `esphome` direkt zur Verfügung. Alternativ kann jeder Befehl ohne
-Aktivierung mit `.venv/bin/esphome` aufgerufen werden.
-
-Falls die Umgebung noch nicht existiert:
-
-```bash
-python3 -m venv .venv
-.venv/bin/pip install esphome
-```
+Direkt verwendetes, global installiertes `esphome` ist ausdrücklich nicht Teil
+des reproduzierbaren Projektablaufs, da es eine abweichende Version haben kann.
 
 Vor dem ersten Kompilieren muss
 [esphome/secrets.yaml](esphome/secrets.yaml) anhand von
@@ -223,7 +234,7 @@ den eigenen WLAN- und MQTT-Daten gefüllt werden.
 ### Konfiguration prüfen
 
 ```bash
-esphome config esphome/bedside_controller.yaml
+./esphome/esphome.sh config esphome/bedside_controller.yaml
 ```
 
 Dieser Befehl prüft die YAML-Datei, kompiliert und überträgt aber noch nichts.
@@ -231,7 +242,7 @@ Dieser Befehl prüft die YAML-Datei, kompiliert und überträgt aber noch nichts
 ### Nur kompilieren
 
 ```bash
-esphome compile esphome/bedside_controller.yaml
+./esphome/esphome.sh compile esphome/bedside_controller.yaml
 ```
 
 Damit wird die Firmware erzeugt, aber noch nicht auf das Board übertragen.
@@ -241,14 +252,14 @@ Damit wird die Firmware erzeugt, aber noch nicht auf das Board übertragen.
 Das ESP32-S3 per USB anschließen und ausführen:
 
 ```bash
-esphome run esphome/bedside_controller.yaml
+./esphome/run_bedside.sh
 ```
 
 ESPHome fragt bei mehreren verfügbaren Übertragungswegen nach dem gewünschten
 USB-Gerät. Alternativ kann der Port ausdrücklich angegeben werden:
 
 ```bash
-esphome run esphome/bedside_controller.yaml --device /dev/ttyACM0
+./esphome/esphome.sh run esphome/bedside_controller.yaml --device /dev/ttyACM0
 ```
 
 Der tatsächliche Port kann auch `/dev/ttyACM1` oder `/dev/ttyUSB0` heißen.
@@ -266,14 +277,14 @@ Falls das Board nicht automatisch in den Flashmodus wechselt:
 Nach dem ersten erfolgreichen USB-Flash kann über WLAN aktualisiert werden:
 
 ```bash
-esphome run esphome/bedside_controller.yaml --device bedside-controller.local
+./esphome/esphome.sh run esphome/bedside_controller.yaml --device bedside-controller.local
 ```
 
 Wenn bereits kompiliert wurde und nur die vorhandene Firmware übertragen
 werden soll:
 
 ```bash
-esphome upload esphome/bedside_controller.yaml --device bedside-controller.local
+./esphome/upload_bedside_controller.sh bedside-controller.local
 ```
 
 Der Rechner und der ESP32 müssen sich dafür im selben Netzwerk befinden. Falls
@@ -282,8 +293,8 @@ die `.local`-Adresse nicht aufgelöst wird, kann statt
 
 ## Was als Nächstes zu tun ist
 1. `secrets.yaml` aus [esphome/secrets.yaml.example](esphome/secrets.yaml.example) erzeugen und echte Werte eintragen.
-2. ESPHome kompilieren und zunächst den Board-Basistest per USB flashen.
-3. WLAN, MQTT, OTA und die Status-RGB-LED prüfen.
+2. ESPHome konfigurieren, kompilieren und per OTA übertragen.
+3. WLAN, MQTT, OTA, Status-RGB-LED und DS18B20-Messwerte prüfen.
 4. Hardware nach [docs/projekt_verkabelung.md](docs/projekt_verkabelung.md) schrittweise verdrahten und aktivieren.
 
 ## Schnelltest ohne Verdrahtung

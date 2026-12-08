@@ -92,6 +92,17 @@ benötigt, wenn mehrere VL53L0X am selben Bus verwendet werden sollen.
 | `GND` | `GND` |
 | `DQ` | `GPIO8` |
 
+### TO-92-Gehäuse (flache Seite vorne, Pins nach unten)
+
+```text
+  flache Seite zeigt zum Betrachter
+        ┌─────────┐
+        │ DS18B20 │
+        └──┬──┬──┬┘
+           │  │  │
+         GND  DQ VDD
+```
+
 Zusatz:
 - `4,7 kΩ` Pull-up zwischen `DQ` und `3V3`.
 

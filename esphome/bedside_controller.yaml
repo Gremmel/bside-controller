@@ -151,9 +151,15 @@ light:
 #             payload: error
 #             retain: true
 
-# one_wire:
-#   - platform: gpio
-#     pin: GPIO8
+one_wire:
+  - platform: gpio
+    pin: GPIO8
+
+sensor:
+  - platform: dallas_temp
+    name: "Raumtemperatur"
+    id: raumtemperatur
+    update_interval: 10s
 
 # sensor:
 #   - platform: vl53l0x
@@ -161,10 +167,6 @@ light:
 #     id: distance_sensor
 #     address: 0x29
 #     update_interval: 1s
-#   - platform: dallas_temp
-#     name: "Raumtemperatur"
-#     id: raumtemperatur
-#     update_interval: 10s
 #   - platform: apds9960
 #     apds9960_id: apds9960_sensor
 #     type: clear

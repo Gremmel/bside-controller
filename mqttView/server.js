@@ -50,17 +50,8 @@ const entityCatalog = new Map([
     value: null,
     receivedAt: null,
   }],
-  ['ldr_voltage', {
-    id: 'ldr_voltage',
-    name: 'Fotowiderstand Spannung',
-    group: 'Sensor',
-    icon: 'V',
-    unit: 'V',
-    value: null,
-    receivedAt: null,
-  }],
-  ['ldr_percent', {
-    id: 'ldr_percent',
+  ['apds_clear', {
+    id: 'apds_clear',
     name: 'Umgebungshelligkeit',
     group: 'Sensor',
     icon: '☀',
@@ -68,6 +59,38 @@ const entityCatalog = new Map([
     value: null,
     receivedAt: null,
   }],
+  ...['Rot', 'Grün', 'Blau'].map((color) => {
+    const id = `apds_${color === 'Rot' ? 'red' : color === 'Grün' ? 'green' : 'blue'}`;
+    return [id, {
+      id,
+      name: `Umgebungsfarbe ${color}`,
+      group: 'Sensor',
+      icon: '●',
+      unit: '%',
+      value: null,
+      receivedAt: null,
+    }];
+  }),
+  ['apds_proximity', {
+    id: 'apds_proximity',
+    name: 'Näherung',
+    group: 'Sensor',
+    icon: '↔',
+    unit: '%',
+    value: null,
+    receivedAt: null,
+  }],
+  ...['oben', 'unten', 'links', 'rechts'].map((direction) => {
+    const id = `gesture_${direction}`;
+    return [id, {
+      id,
+      name: `Geste nach ${direction}`,
+      group: 'Sensor',
+      icon: '↔',
+      value: 'OFF',
+      receivedAt: null,
+    }];
+  }),
   ...Array.from({ length: 8 }, (_, index) => {
     const number = index + 1;
     return [`tm1638_key_${number}`, {
@@ -163,8 +186,15 @@ function topicEntity(topic) {
   if (lower.includes('blue_status_led') && lower.endsWith('/state')) return 'blue_status_led';
   if (lower.includes('raumtemperatur') && lower.endsWith('/state')) return 'room_temperature';
   if (lower.includes('room_temperature') && lower.endsWith('/state')) return 'room_temperature';
-  if (lower.includes('umgebungshelligkeit_spannung') && lower.endsWith('/state')) return 'ldr_voltage';
-  if (lower.includes('umgebungshelligkeit') && lower.endsWith('/state')) return 'ldr_percent';
+  if (lower.includes('umgebungshelligkeit') && lower.endsWith('/state')) return 'apds_clear';
+  if (lower.includes('umgebungsfarbe_rot') && lower.endsWith('/state')) return 'apds_red';
+  if (lower.includes('umgebungsfarbe_gruen') && lower.endsWith('/state')) return 'apds_green';
+  if (lower.includes('umgebungsfarbe_blau') && lower.endsWith('/state')) return 'apds_blue';
+  if (lower.includes('naeherung') && lower.endsWith('/state')) return 'apds_proximity';
+  if (lower.includes('geste_nach_oben') && lower.endsWith('/state')) return 'gesture_oben';
+  if (lower.includes('geste_nach_unten') && lower.endsWith('/state')) return 'gesture_unten';
+  if (lower.includes('geste_nach_links') && lower.endsWith('/state')) return 'gesture_links';
+  if (lower.includes('geste_nach_rechts') && lower.endsWith('/state')) return 'gesture_rechts';
   if (lower === 'tm1638_display/set') return 'tm1638_display';
   if (lower.includes('tm1638_helligkeit') && lower.endsWith('/state')) return 'tm1638_brightness';
   if (lower === 'display/image_url/set') return 'display_image_url';

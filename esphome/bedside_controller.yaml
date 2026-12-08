@@ -9,16 +9,20 @@ esphome:
           red: 100%
           green: 0%
           blue: 0%
-          brightness: 100%
+          brightness: 20%
 
 esp32:
-  board: esp32-s3-devkitc-1
+  board: esp32-s3-devkitc1-n16r8
+  flash_size: 16MB
   framework:
     type: arduino
 
+psram:
+  mode: octal
+
 logger:
 
-api:
+# api:
 
 ota:
   - platform: esphome
@@ -30,13 +34,12 @@ wifi:
 
   on_connect:
     then:
-      - component.update: bedside_image
       - light.turn_on:
           id: status_rgb_led
-          red: 100%
-          green: 45%
+          red: 0%
+          green: 100%
           blue: 0%
-          brightness: 100%
+          brightness: 20%
   on_disconnect:
     then:
       - light.turn_on:
@@ -44,7 +47,7 @@ wifi:
           red: 100%
           green: 0%
           blue: 0%
-          brightness: 100%
+          brightness: 20%
 
 mqtt:
   broker: !secret mqtt_broker
@@ -53,42 +56,42 @@ mqtt:
     then:
       - light.turn_on:
           id: status_rgb_led
-          red: 0%
-          green: 100%
-          blue: 0%
-          brightness: 100%
+          red: 50%
+          green: 0%
+          blue: 100%
+          brightness: 30%
   on_disconnect:
     then:
       - light.turn_on:
           id: status_rgb_led
-          red: 100%
-          green: 45%
+          red: 0%
+          green: 100%
           blue: 0%
-          brightness: 100%
-  on_message:
-    - topic: bedside_controller/display/image_url/set
-      then:
-        - mqtt.publish:
-            topic: bedside_controller/display/image_status/state
-            payload: loading
-            retain: true
-        - online_image.set_url:
-            id: bedside_image
-            url: !lambda 'return x;'
-            update: true
-    - topic: bedside_controller/display/refresh
-      then:
-        - mqtt.publish:
-            topic: bedside_controller/display/image_status/state
-            payload: loading
-            retain: true
-        - component.update: bedside_image
+          brightness: 20%
+  # on_message:
+  #   - topic: bedside_controller/display/image_url/set
+  #     then:
+  #       - mqtt.publish:
+  #           topic: bedside_controller/display/image_status/state
+  #           payload: loading
+  #           retain: true
+  #       - online_image.set_url:
+  #           id: bedside_image
+  #           url: !lambda 'return x;'
+  #           update: true
+  #   - topic: bedside_controller/display/refresh
+  #     then:
+  #       - mqtt.publish:
+  #           topic: bedside_controller/display/image_status/state
+  #           payload: loading
+  #           retain: true
+  #       - component.update: bedside_image
 
-output:
-  - platform: ledc
-    pin: GPIO15
-    id: display_backlight_pwm
-    frequency: 1000 Hz
+# output:
+#   - platform: ledc
+#     pin: GPIO15
+#     id: display_backlight_pwm
+#     frequency: 1000 Hz
 
 light:
   - platform: esp32_rmt_led_strip
@@ -99,104 +102,143 @@ light:
     channel_colors: GRB
     chipset: WS2812
     restore_mode: ALWAYS_OFF
-  - platform: monochromatic
-    name: "Display Backlight"
-    output: display_backlight_pwm
-    restore_mode: RESTORE_DEFAULT_ON
+  # - platform: monochromatic
+  #   name: "Display Backlight"
+  #   output: display_backlight_pwm
+  #   restore_mode: RESTORE_DEFAULT_ON
 
-spi:
-  clk_pin: GPIO12
-  mosi_pin: GPIO11
+# spi:
+#   clk_pin: GPIO12
+#   mosi_pin: GPIO11
+#   miso_pin: GPIO9
 
-http_request:
-  id: pi4_http
-  timeout: 10s
-  verify_ssl: false
+# i2c:
+#   sda: GPIO38
+#   scl: GPIO39
+#   scan: true
 
-image:
-  - platform: online_image
-    id: bedside_image
-    http_request_id: pi4_http
-    url: "http://192.168.178.5:8080/display.jpg"
-    format: JPEG
-    type: RGB565
-    resize: 120x140
-    buffer_size: 4096
-    update_interval: never
-    on_download_finished:
-      then:
-        - component.update: bedside_st7789
-        - mqtt.publish:
-            topic: bedside_controller/display/image_status/state
-            payload: !lambda 'return cached ? "ready_cached" : "ready";'
-            retain: true
-    on_error:
-      then:
-        - mqtt.publish:
-            topic: bedside_controller/display/image_status/state
-            payload: error
-            retain: true
+# apds9960:
+#   id: apds9960_sensor
+#   address: 0x39
+#   update_interval: 1s
 
-one_wire:
-  - platform: gpio
-    pin: GPIO8
+# http_request:
+#   id: pi4_http
+#   timeout: 10s
+#   verify_ssl: false
 
-sensor:
-  - platform: dallas_temp
-    name: "Raumtemperatur"
-    id: raumtemperatur
-    update_interval: 10s
-  - platform: adc
-    pin: GPIO4
-    name: "Umgebungshelligkeit Spannung"
-    id: ldr_voltage
-    unit_of_measurement: "V"
-    device_class: voltage
-    state_class: measurement
-    accuracy_decimals: 2
-    attenuation: 12db
-    update_interval: 0.5s
-  - platform: template
-    name: "Umgebungshelligkeit"
-    id: ldr_percent
-    unit_of_measurement: "%"
-    icon: "mdi:brightness-6"
-    state_class: measurement
-    accuracy_decimals: 0
-    update_interval: 0.5s
-    lambda: |-
-      if (!isnan(id(ldr_voltage).state)) {
-        float percent = (id(ldr_voltage).state / 3.3f) * 100.0f;
-        if (percent < 0.0f) percent = 0.0f;
-        if (percent > 100.0f) percent = 100.0f;
-        return percent;
-      }
-      return {};
+# image:
+#   - platform: online_image
+#     id: bedside_image
+#     http_request_id: pi4_http
+#     url: "http://192.168.178.5:8080/display.jpg"
+#     format: JPEG
+#     type: RGB565
+#     resize: 160x240
+#     buffer_size: 4096
+#     update_interval: never
+#     on_download_finished:
+#       then:
+#         - component.update: bedside_display
+#         - mqtt.publish:
+#             topic: bedside_controller/display/image_status/state
+#             payload: !lambda 'return cached ? "ready_cached" : "ready";'
+#             retain: true
+#     on_error:
+#       then:
+#         - mqtt.publish:
+#             topic: bedside_controller/display/image_status/state
+#             payload: error
+#             retain: true
 
-display:
-  - platform: st7789v
-    id: bedside_st7789
-    model: CUSTOM
-    width: 240
-    height: 280
-    cs_pin: GPIO10
-    dc_pin: GPIO16
-    reset_pin: GPIO17
-    offset_width: 20
-    offset_height: 0
-    eightbitcolor: true
-    data_rate: 10MHz
-    update_interval: never
-    lambda: |-
-      it.fill(Color::BLACK);
-      auto *image = id(bedside_image);
-      for (int y = 0; y < image->get_height(); y++) {
-        for (int x = 0; x < image->get_width(); x++) {
-          it.filled_rectangle(x * 2, y * 2, 2, 2, image->get_pixel(x, y));
-        }
-      }
+# one_wire:
+#   - platform: gpio
+#     pin: GPIO8
+
+# sensor:
+#   - platform: vl53l0x
+#     name: "Abstand"
+#     id: distance_sensor
+#     address: 0x29
+#     update_interval: 1s
+#   - platform: dallas_temp
+#     name: "Raumtemperatur"
+#     id: raumtemperatur
+#     update_interval: 10s
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     type: clear
+#     name: "Umgebungshelligkeit"
+#     id: apds_clear
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     type: red
+#     name: "Umgebungsfarbe Rot"
+#     id: apds_red
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     type: green
+#     name: "Umgebungsfarbe Gruen"
+#     id: apds_green
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     type: blue
+#     name: "Umgebungsfarbe Blau"
+#     id: apds_blue
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     type: proximity
+#     name: "Naeherung"
+#     id: apds_proximity
+
+# binary_sensor:
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     direction: up
+#     name: "Geste nach oben"
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     direction: down
+#     name: "Geste nach unten"
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     direction: left
+#     name: "Geste nach links"
+#   - platform: apds9960
+#     apds9960_id: apds9960_sensor
+#     direction: right
+#     name: "Geste nach rechts"
+
+# display:
+#   - platform: mipi_spi
+#     id: bedside_display
+#     model: ST7796
+#     cs_pin: GPIO10
+#     dc_pin: GPIO16
+#     reset_pin: GPIO17
+#     data_rate: 10MHz
+#     update_interval: never
+#     lambda: |-
+#       it.fill(Color::BLACK);
+#       auto *image = id(bedside_image);
+#       for (int y = 0; y < image->get_height(); y++) {
+#         for (int x = 0; x < image->get_width(); x++) {
+#           it.filled_rectangle(x * 2, y * 2, 2, 2, image->get_pixel(x, y));
+#         }
+#       }
+
+# touchscreen:
+#   - platform: ft63x6
+#     id: bedside_touchscreen
+#     display: bedside_display
+#     interrupt_pin: GPIO21
+#     reset_pin: GPIO47
 
 
 # --- Weitere Hardware aktuell deaktiviert. Schrittweise OTA-aktivieren ---
 # MAX98357A geplant:
 # DIN=GPIO14, BCLK=GPIO13, LRCLK=GPIO18, SD=GPIO7
+# KY-040 geplant:
+# CLK=GPIO40, DT=GPIO41, SW=GPIO42, VCC=3V3
+# Taster 1-4 geplant:
+# GPIO1, GPIO2, GPIO5, GPIO6 jeweils nach GND, active-low

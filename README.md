@@ -23,16 +23,17 @@ Mindestens zu prüfen/anzupassen:
 - [README.md](README.md)
 - [docs/projekt_verkabelung.md](docs/projekt_verkabelung.md)
 - [esphome/bedside_controller.yaml](esphome/bedside_controller.yaml) (falls Konfig betroffen)
-- Schaltpläne: [docs/projekt_schaltplan.drawio](docs/projekt_schaltplan.drawio), [docs/projekt_schaltplan_mermaid.md](docs/projekt_schaltplan_mermaid.md), [docs/projekt_schaltplan_normstil.svg](docs/projekt_schaltplan_normstil.svg)
+- Schaltpläne: [docs/kicad/bedside_controller.kicad_sch](docs/kicad/bedside_controller.kicad_sch), [docs/projekt_schaltplan.drawio](docs/projekt_schaltplan.drawio), [docs/projekt_schaltplan_mermaid.md](docs/projekt_schaltplan_mermaid.md), [docs/projekt_schaltplan_normstil.svg](docs/projekt_schaltplan_normstil.svg)
 - Komponentenblätter unter [docs/components](docs/components)
 
 Abschlussregel: Eine Änderung gilt erst als fertig, wenn die Dokumente synchron sind.
 
 ## Ziel des Projekts
 Ein kompakter Controller neben dem Bett mit:
-- Anzeige auf `ST7789V2` TFT (1,69", 240x280)
+- Anzeige und Touchbedienung über Waveshare 3,5" IPS (ST7796S/FT6336U, 320 × 480)
+- Abstandsmessung über `VL53L0X V2`
 - Temperaturmessung via `DS18B20`
-- Helligkeitsmessung via `Fotowiderstand/LDR` (Spannung und 0–100 %)
+- Helligkeits-, RGB-, Näherungs- und Gestenerkennung über `APDS-9960`
 - Dimmbarer Display-Hintergrundbeleuchtung (`BLK` per PWM)
 - Audioausgabe geplant: `MAX98357A/I2S` für Töne, Alarm-/Bestätigungstöne und später MP3.
 
@@ -42,62 +43,108 @@ Ein kompakter Controller neben dem Bett mit:
 - Verdrahtungsübersicht ist erstellt.
 - Erste ESPHome-Hauptkonfiguration ist erstellt.
 - Mehrere Schaltplan-Formate sind vorhanden (SVG, Mermaid, Draw.io).
-- Pinbelegung auf den ESP32-S3-N16R8 angepasst: Display-SPI auf GPIO12/11/10, DS18B20 auf GPIO8 und LDR auf ADC1 GPIO4.
+- Pinbelegung auf den ESP32-S3-N16R8 angepasst: Display-SPI auf GPIO9/11/12/10; Touch, VL53L0X und APDS-9960 gemeinsam auf I²C GPIO38/39; DS18B20 auf GPIO8.
 - `MAX98357A/I2S` ist geplant und als Pinreservierung dokumentiert.
 - MQTT-Konfiguration auf Broker **ohne Benutzer/Passwort** angepasst.
-- Die RGB-LED des ESP32-S3-Boards an `GPIO48` zeigt den Betriebszustand: Rot ohne WLAN, Orange mit WLAN ohne MQTT, Grün bei vollständiger MQTT-Verbindung.
-- Foto­widerstand numerisch über ADC1 `GPIO4` (Spannung und 0–100 %).
-- Hauptkonfiguration enthält DS18B20 und den LDR-Wert.
-- ST7789-CUSTOM-Konfiguration mit `offset_width: 0` und `offset_height: 0` validiert.
-- Lokale MQTT-Weboberfläche: [esphome/mqttView](esphome/mqttView), inklusive LDR und Statusinformationen.
+- Die RGB-LED des ESP32-S3-Boards an `GPIO48` zeigt den Betriebszustand: Rot ohne WLAN, Grün mit WLAN ohne MQTT, Lila bei vollständiger MQTT-Verbindung.
+- Der APDS-9960 ersetzt den bisherigen LDR und gibt Helligkeit, RGB, Näherung und Gesten digital aus.
+- Waveshare-ST7796S-Display und FT6336U-Touch sind dokumentiert und in der deaktivierten ESPHome-Planung vorbereitet.
+- Lokale MQTT-Weboberfläche: [esphome/mqttView](esphome/mqttView), inklusive APDS-9960- und Statusinformationen.
 
 ## Aktiver Inbetriebnahme-Schritt
-- Aktiv: WLAN, MQTT, OTA, API und DS18B20 auf GPIO8.
-- DS18B20-Pull-up: `4.7kΩ` zwischen DQ und 3V3.
-- LDR aktiv auf `GPIO4` (ADC1, Spannung und normalisierte 0–100-%-Stufe).
-- ST7789V2 aktiv mit HTTP-Bildanzeige. Standardbild: `http://192.168.178.5:8080/display.jpg` (JPEG, 240 × 280).
-- ST7789V2: `offset_width: 20` für den 20-Zeilen-Startbereich im 240×320-RAM des Controllers und SPI mit 10 MHz für stabile Steckbrettleitungen.
-- Online-Bilder werden wegen des begrenzten ESP32-RAM intern auf 120×140 dekodiert und beim Zeichnen 2-fach auf 240×280 skaliert.
-- Node.js-Testbildserver unter [esphome/displayImageServer](esphome/displayImageServer) liefert ein passendes 240 × 280-JPEG auf Port 8080.
-- Display-Bild per MQTT: URL an `bedside_controller/display/image_url/set`, Reload an `bedside_controller/display/refresh`, Status unter `bedside_controller/display/image_status/state`.
-- Noch deaktiviert: MAX98357A.
+- Aktiv: WLAN, MQTT, OTA, Logger und die Onboard-RGB-LED auf GPIO48.
+- Deaktiviert: API sowie sämtliche externe Hardware (Display, Touch, VL53L0X, APDS-9960, DS18B20, KY-040, Taster und MAX98357A).
+- Der KiCad-Schaltplan bleibt bis zum erfolgreichen Steckbrett-Prototyp auf seinem bisherigen Stand; APDS-9960 und VL53L0X werden dort später nachgezogen.
 - Ziel: WLAN-/MQTT-/OTA-Verbindung testen, bevor Hardware schrittweise wieder aktiviert wird.
 
 ## Pflege-Checkliste (bei jeder Session aktualisieren)
-- **Stand zuletzt aktualisiert am:** 06.12.2026
+- **Stand zuletzt aktualisiert am:** 08.12.2026
 - **Zuletzt geändert von:** Chat-Assistent
-- **Aktueller Stand:** Fotowiderstand und MQTT-Weboberfläche aktiviert; der Übergabeplan enthält keine TM1638-/Pegelwandler-Komponenten mehr.
+- **Aktueller Stand:** Board-Basistest ohne externe Hardware; nativer KiCad-Zielschaltplan erstellt und mit ERC geprüft.
 - **Nächster sinnvoller Schritt:** Hauptkonfiguration über OTA oder USB übertragen und WLAN/MQTT/OTA testen
 - **Blocker/Probleme:** Aktive MAX98357A-Audio-Implementierung ist noch offen
 
 ## Wichtige Dateien
 - Projektverdrahtung: [docs/projekt_verkabelung.md](docs/projekt_verkabelung.md)
+- KiCad-Schaltplan: [docs/kicad/bedside_controller.kicad_sch](docs/kicad/bedside_controller.kicad_sch)
 - ESPHome-Basis: [esphome/bedside_controller.yaml](esphome/bedside_controller.yaml)
 - Secrets-Vorlage: [esphome/secrets.yaml.example](esphome/secrets.yaml.example)
 - DS18B20-Doku: [docs/components/ds18b20_datenblatt.md](docs/components/ds18b20_datenblatt.md)
-- Display-Doku: [docs/components/display_zjy169_st7789v2_datenblatt.md](docs/components/display_zjy169_st7789v2_datenblatt.md)
+- VL53L0X-Doku: [docs/components/vl53l0x_v2_datenblatt.md](docs/components/vl53l0x_v2_datenblatt.md)
+- APDS-9960-Doku: [docs/components/apds_9960_datenblatt.md](docs/components/apds_9960_datenblatt.md)
+- Display-/Touch-Doku: [docs/components/display_waveshare_3_5_cap_touch_datenblatt.md](docs/components/display_waveshare_3_5_cap_touch_datenblatt.md)
 - ESP32-S3-N16R8-Board-Doku: [docs/components/esp32_s3_n16r8_pinout_datenblatt.md](docs/components/esp32_s3_n16r8_pinout_datenblatt.md)
 - MAX98357A-Doku: [docs/components/max98357a_datenblatt.md](docs/components/max98357a_datenblatt.md)
+- KY-040-Drehgeber-Doku: [docs/components/ky_040_datenblatt.md](docs/components/ky_040_datenblatt.md)
 - Draw.io-Schaltplan: [docs/projekt_schaltplan.drawio](docs/projekt_schaltplan.drawio)
 - Normstil-SVG-Plan: [docs/projekt_schaltplan_normstil.svg](docs/projekt_schaltplan_normstil.svg)
 - Mermaid-Plan: [docs/projekt_schaltplan_mermaid.md](docs/projekt_schaltplan_mermaid.md)
 
 ## Vereinbarte Pinbelegung (aktuell)
-### Display `ST7789V2`
+### Waveshare 3,5" Display und Touch
+- `MISO` -> `GPIO9`
 - `SCK` -> `GPIO12`
 - `MOSI` -> `GPIO11`
-- `CS` -> `GPIO10`
-- `DC` -> `GPIO16`
-- `RES` -> `GPIO17`
-- `BLK` -> `GPIO15` (PWM, active-high; kein zusätzlicher MOSFET nötig, onboard geschaltet)
+- `LCD_CS` -> `GPIO10`
+- `LCD_DC` -> `GPIO16`
+- `LCD_RST` -> `GPIO17`
+- `LCD_BL` -> `GPIO15` (PWM, active-high)
+- `TP_SDA` -> `GPIO38`
+- `TP_SCL` -> `GPIO39`
+- `TP_INT` -> `GPIO21`
+- `TP_RST` -> `GPIO47`
 - `VCC` -> `3V3`
 - `GND` -> `GND`
+- `3V3` und `SD_CS` am Modul bleiben unverbunden
+
+### `VL53L0X V2`
+- `VIN` -> `3V3`
+- `GND` -> `GND`
+- `SDA` -> `GPIO38` (gemeinsam mit Touch)
+- `SCL` -> `GPIO39` (gemeinsam mit Touch)
+- `GPIO1` -> nicht verbunden
+- `XSHUT` -> nicht verbunden
+- I²C-Adresse: `0x29`
+
+### `APDS-9960`
+- `VCC` / `VIN` -> `3V3`
+- `VL`, falls vorhanden -> `3V3`
+- `GND` -> `GND`
+- `SDA` -> `GPIO38` (gemeinsamer I²C-Bus)
+- `SCL` -> `GPIO39` (gemeinsamer I²C-Bus)
+- `INT` -> nicht verbunden
+- I²C-Adresse: `0x39`
+- ersetzt LDR und 10-kΩ-Spannungsteiler; `GPIO4` bleibt frei
 
 ### `DS18B20`
 - `DQ` -> `GPIO8`
 - `VDD` -> `3V3` (vom ESP32-S3-Board)
 - `GND` -> `GND`
 - Pull-up: `4.7kΩ` zwischen `DQ` und `3V3`
+
+### `KY-040` Drehgeber
+- `CLK` -> `GPIO40`
+- `DT` -> `GPIO41`
+- `SW` -> `GPIO42`
+- `VCC` -> `3V3`
+- `GND` -> `GND`
+- Drei vorhandene `10kΩ`-SMD-Pull-ups auf dem Modul; keine externen Pull-ups nötig
+
+### Vier zusätzliche Taster
+- `Taster 1` -> `GPIO1` -> `GND`
+- `Taster 2` -> `GPIO2` -> `GND`
+- `Taster 3` -> `GPIO5` -> `GND`
+- `Taster 4` -> `GPIO6` -> `GND`
+- Schaltung active-low mit internen ESP32-S3-Pull-ups und Software-Entprellung
+
+Bedienkonzept:
+- `Taster 1`: „Alles aus“, langer Tastendruck
+- `Taster 2`: Schlafzimmerlicht an/aus
+- `Taster 3`: Menü öffnen/schließen
+- `Taster 4`: Zur Hauptseite zurückkehren
+- Drehgeber drehen: Seiten oder Menüpunkte wechseln
+- Drehgeber kurz drücken: Auswahl bestätigen
+- Drehgeber optional lange drücken: zur Hauptseite zurückkehren
 
 ### `MAX98357A` (geplant)
 - `DIN` -> `GPIO14`
@@ -107,7 +154,7 @@ Ein kompakter Controller neben dem Bett mit:
 - `VIN` -> `5V` laut Modulangabe, alternativ `3V3` gemäß Boardbestückung
 - `GND` -> gemeinsames `GND`
 
-Die Lautstärke wird softwareseitig über ESPHome/Home Assistant geregelt. Zusätzlich kann der Verstärker über `GPIO13` lautlos abgeschaltet werden.
+Die Lautstärke wird softwareseitig über ESPHome/Home Assistant geregelt. Zusätzlich kann der Verstärker über `GPIO7` lautlos abgeschaltet werden.
 
 Geplante Audiofähigkeit:
 - kurze System-/Warntöne
@@ -116,7 +163,7 @@ Geplante Audiofähigkeit:
 
 ## Hinweise zur Elektrik
 - Alle Module müssen gemeinsame Masse (`GND`) haben.
-- Display-Logik ist 3,3V und passt direkt zum ESP32.
+- Display und Touch werden mit 3,3 V betrieben und passen damit direkt zum ESP32.
 
 ## Versorgungskonzept (5V-Netzteil)
 - Gesamtversorgung über kleines, stabiles `5V`-USB-Netzteil.
@@ -127,7 +174,7 @@ Geplante Audiofähigkeit:
 ### MCP1702-3302E/TO vs. Onboard-Regler
 - Für den aktuellen Aufbau ist der **Onboard-3.3V-Regler** des ESP32 meist die beste und einfachste Lösung.
 - `MCP1702-3302E/TO` ist nur sinnvoll, wenn du bewusst eine separate 3.3V-Schiene aufbauen willst.
-- Wichtiger Praxispunkt: Display-Backlight zieht Strom. Netzteil mit Reserve wählen (empfohlen mindestens `5V / 1A`, besser `2A`).
+- Das Waveshare-Modul benötigt laut Hersteller etwa 63 mA bei 3,3 V. Netzteil und Onboard-Regler trotzdem mit Reserve betreiben (empfohlen mindestens `5V / 1A`, besser `2A`).
 
 ## Verfügbare Messausrüstung (für Entwicklung)
 - Labornetzteil: `Konrad KA3002PS`
@@ -141,13 +188,10 @@ Einsatz im Projekt:
 
 ## Was in der YAML schon enthalten ist
 In [esphome/bedside_controller.yaml](esphome/bedside_controller.yaml):
-- `wifi`, `api`, native OTA, `logger`, `mqtt`
+- ESP32-S3-Boardprofil `esp32-s3-devkitc1-n16r8`, `16MB` Flash und `8MB` Octal-PSRAM
+- Aktiv: `wifi`, native OTA, `logger`, `mqtt` und die Onboard-RGB-LED
 - MQTT aktuell ohne Auth (`username/password` nicht gesetzt)
-- SPI-Grundsetup
-- Display (`st7789v`) mit einfacher Textausgabe
-- `DS18B20` über `one_wire` + `dallas_temp`
-- LDR über `adc` auf `GPIO4` (ADC1): Spannung und normalisierte 0–100-%-Stufe
-- Backlight als `light` über PWM (`ledc`)
+- Auskommentiert: API, SPI, I²C, Display, Touch, VL53L0X, APDS-9960, DS18B20 und Display-Backlight
 
 ## Was als Nächstes zu tun ist
 1. `secrets.yaml` aus [esphome/secrets.yaml.example](esphome/secrets.yaml.example) erzeugen und echte Werte eintragen.
@@ -161,12 +205,13 @@ Der Smoke-Test wurde verworfen. Für den aktuellen Stand wird ausschließlich di
 ## Eingebaute ESP32-S3-RGB-LED
 - Die RGB-LED ist an `GPIO48` angebunden.
 - **Rot:** keine WLAN-Verbindung oder Startphase
-- **Orange:** WLAN verbunden, MQTT noch nicht verbunden
-- **Grün:** WLAN und MQTT verbunden, Controller betriebsbereit
+- **Grün:** WLAN verbunden, MQTT noch nicht verbunden
+- **Lila:** WLAN und MQTT verbunden, Controller betriebsbereit
 
 ## Offene Entscheidungen
 - Feine UI-Logik auf Display (Statusseiten, Uhrzeit, MQTT-States).
 - Nachtmodus-Regeln für Backlight (`Zeit`, `Helligkeitsprofil`).
+- MQTT-Kommandos beziehungsweise Home-Assistant-Aktionen für „Alles aus“ und Schlafzimmerlicht festlegen.
 
 ## MQTT Status Viewer
 
@@ -185,7 +230,7 @@ Standardwerte:
 
 Die App zeigt aktuell:
 - Gerätestatus
-- LDR-Messwert
+- APDS-9960-Helligkeits-, RGB-, Näherungs- und Gestenwerte
 - Raumtemperatur aus dem DS18B20 auf GPIO8
 
 Rohe MQTT-Topics, Discovery-/Debug-Daten und nicht aktive Hardware werden ausgeblendet.

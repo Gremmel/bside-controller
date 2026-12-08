@@ -2,7 +2,7 @@
   "name": "bedside-display-image-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Lokaler JPEG-Testbildserver für das ST7789-Display",
+  "description": "Lokaler JPEG-Testbildserver für das Waveshare-ST7796S-Display",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

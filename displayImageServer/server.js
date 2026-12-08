@@ -1,8 +1,8 @@
 const http = require('http');
 const { encode } = require('jpeg-js');
 
-const width = 240;
-const height = 280;
+const width = 320;
+const height = 480;
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || '0.0.0.0';
 const publicHost = process.env.PUBLIC_HOST || '192.168.178.5';
@@ -23,22 +23,22 @@ function renderTestImage() {
       let green = blend(25, 112, yRatio);
       let blue = blend(48, 196, (xRatio + yRatio) / 2);
 
-      if (y > 38 && y < 242 && x > 16 && x < 224) {
-        const panelAmount = Math.min(1, ((x - 16) + (y - 38)) / 280);
+      if (y > 48 && y < 432 && x > 16 && x < 304) {
+        const panelAmount = Math.min(1, ((x - 16) + (y - 48)) / 480);
         red = blend(15, 24, panelAmount);
         green = blend(28, 41, panelAmount);
         blue = blend(55, 72, panelAmount);
       }
 
-      const border = y === 38 || y === 242 || x === 16 || x === 224;
+      const border = y === 48 || y === 432 || x === 16 || x === 304;
       if (border) {
         red = 101;
         green = 167;
         blue = 255;
       }
 
-      if ((x >= 30 && x < 90 && y >= 195 && y < 225)
-          || (x >= 100 && x < 210 && y >= 195 && y < 225)) {
+      if ((x >= 30 && x < 120 && y >= 370 && y < 410)
+          || (x >= 140 && x < 290 && y >= 370 && y < 410)) {
         red = 94;
         green = 211;
         blue = 154;
@@ -51,10 +51,10 @@ function renderTestImage() {
     }
   }
 
-  drawText(data, 30, 60, 'BEDSIDE');
-  drawText(data, 30, 90, 'DISPLAY');
-  drawText(data, 30, 142, '240 X 280');
-  drawText(data, 30, 205, 'MQTT OK');
+  drawText(data, 30, 80, 'BEDSIDE');
+  drawText(data, 30, 120, 'DISPLAY');
+  drawText(data, 30, 200, '320 X 480');
+  drawText(data, 30, 380, 'MQTT OK');
 
   return encode({ data, width, height }, 88).data;
 }
@@ -78,6 +78,7 @@ const glyphs = {
   Y: ['1001', '1001', '0110', '0110', '0110'],
   '0': ['1111', '1001', '1001', '1001', '1111'],
   '2': ['1111', '0001', '1111', '1000', '1111'],
+  '3': ['1111', '0001', '0111', '0001', '1111'],
   '4': ['1001', '1001', '1111', '0001', '0001'],
   '8': ['1111', '1001', '1111', '1001', '1111'],
 };

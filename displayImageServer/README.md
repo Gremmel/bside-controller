@@ -1,6 +1,6 @@
 # Display-Testbildserver
 
-Kleiner Node.js-Server für die Entwicklung des ST7789-Bilddownloads. Er erzeugt beim Start ein JPEG mit `240 × 280` Pixeln.
+Kleiner Node.js-Server für die Entwicklung des Waveshare-ST7796S-Bilddownloads. Er erzeugt beim Start ein JPEG mit `320 × 480` Pixeln.
 
 ## Start
 

@@ -102,12 +102,20 @@ Das **ESP32-S3-N16R8** ist ein leistungsfähiges Mikrocontroller-Board basierend
 
 ## 5. Aktuelle Projektbelegung
 
-- Display SPI: `SCK GPIO12`, `MOSI GPIO11`, `CS GPIO10`
-- Display-Steuerung: `DC GPIO16`, `RES GPIO17`, `BLK GPIO15`
+- ESPHome-Boardprofil: `esp32-s3-devkitc1-n16r8`
+- Flash-Konfiguration: `16MB`
+- PSRAM-Modus: `octal`
+- Waveshare-Display SPI: `MISO GPIO9`, `MOSI GPIO11`, `SCK GPIO12`, `LCD_CS GPIO10`
+- Display-Steuerung: `LCD_DC GPIO16`, `LCD_RST GPIO17`, `LCD_BL GPIO15`
+- FT6336U-Touch: `SDA GPIO38`, `SCL GPIO39`, `INT GPIO21`, `RST GPIO47`
+- VL53L0X V2: `SDA GPIO38`, `SCL GPIO39` (gemeinsamer I²C-Bus, Adresse `0x29`)
+- APDS-9960: `SDA GPIO38`, `SCL GPIO39` (gemeinsamer I²C-Bus, Adresse `0x39`)
 - DS18B20: `DQ GPIO8`
-- LDR: `GPIO4` (ADC1)
+- `GPIO4` ist nach dem Ersatz des LDR durch den APDS-9960 wieder frei.
+- KY-040: `CLK GPIO40`, `DT GPIO41`, `SW GPIO42`
+- Zusatz-Taster: `GPIO1`, `GPIO2`, `GPIO5`, `GPIO6` nach `GND`, active-low
 - MAX98357A geplant: `DIN GPIO14`, `BCLK GPIO13`, `LRCLK GPIO18`, `SD GPIO7`
 - Die adressierbare RGB-LED an `GPIO48` wird als Statusanzeige verwendet:
   - Rot: keine WLAN-Verbindung oder Startphase
-  - Orange: WLAN verbunden, MQTT noch nicht verbunden
-  - Grün: WLAN und MQTT verbunden, Controller betriebsbereit
+  - Grün: WLAN verbunden, MQTT noch nicht verbunden
+  - Lila: WLAN und MQTT verbunden, Controller betriebsbereit

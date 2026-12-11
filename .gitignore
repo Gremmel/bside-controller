@@ -34,3 +34,6 @@ venv/
 Thumbs.db
 *.swp
 *.swo
+
+# Local KiCad history repository
+docs/kicad/bside-controller/.history/

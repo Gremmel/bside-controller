@@ -63,12 +63,10 @@ ESPHome-Boardprofil:
 | `TP_INT` | `GPIO21` | links / 5 |
 | `TP_RST` | `GPIO47` | links / 6 |
 
-Der ST7796S nutzt SPI, der FT6336U-Touchcontroller I²C. Zur Inbetriebnahme zeigt
-das Display lokal die Raumtemperatur des DS18B20, den KY-040-Zählerstand mit
-letzter Drehrichtung und Tastenzustand sowie Farbtasten und einen
-Helligkeitsschieber für die Onboard-RGB-LED. Die Anzeige wird jede Sekunde aktualisiert,
-die Temperatur weiterhin alle 10 Sekunden gemessen. Fehlende oder ungültige
-Temperaturwerte erscheinen als „Kein Messwert“.
+Der ST7796S nutzt SPI, der FT6336U-Touchcontroller I²C. Die Display-Navigation
+enthält Home, die vorgeladene Bildseite, Einstellungen sowie Sensor- und
+Aktortestseiten. Die Sensorseite zeigt die Messwerte von DS18B20, VL53L0X und
+APDS-9960 sowie die Zustände der Taster und des Drehgebers.
 
 Die Farbtasten wählen von links nach rechts Rot, Grün, Blau, Lila, Weiß und
 „Aus“. Die gewählte Farbe wird umrandet. Ein Farbtipp schaltet die LED mit
@@ -82,20 +80,10 @@ nicht an die Display-Hintergrundbeleuchtung.
 Die bisherigen WLAN-/MQTT-Statusfarben bleiben aktiv: Verbindungswechsel
 können die manuell gewählte LED-Farbe und Helligkeit wieder überschreiben.
 
-In der Inbetriebnahme-Anzeige markiert ein Fadenkreuz jeden aktiven Touchpunkt.
-Unten erscheinen Touch-ID und X-/Y-Koordinaten für bis zu zwei Finger.
-Berühren, Bewegen und Loslassen lösen eine zusätzliche Display-Aktualisierung
-aus; Ereignisse innerhalb von 16 ms werden zusammengefasst. Touch-Aktualisierungen
-zeichnen nur den Bereich der alten/neuen Markierungen und separat die
-Koordinatenzeilen neu. Nach einer LED-Bedienung wird zusätzlich nur die
-LED-Bedienfläche aktualisiert. Drehgeber- und Tasterereignisse aktualisieren
-zusätzlich die kleine Drehgeberanzeige über denselben schnellen Aktualisierungspfad.
-Der übrige Bildinhalt bleibt im vollständigen Bildpuffer
-erhalten; die reguläre Aktualisierung der Sensoranzeige erfolgt weiterhin jede
-Sekunde. Der SPI-Takt beträgt 20 MHz. Bei Bildfehlern mit langen
-Steckbrettleitungen zunächst wieder auf 10 MHz zurückgehen. Nach dem Loslassen
-verschwinden Markierung und Koordinaten. Berührungen außerhalb der
-LED-Bedienelemente dienen weiterhin nur dem Touch-Test.
+Im Aktortest können RGB-LED und Touch-Farbflächen geprüft werden. Der
+Inbetriebnahmemodus wird über Einstellungen geöffnet und beim Rücksprung zur
+Home-Seite verlassen. Der SPI-Takt beträgt 20 MHz. Bei Bildfehlern mit langen
+Steckbrettleitungen zunächst wieder auf 10 MHz zurückgehen.
 Zum Prüfen nacheinander die Ecken berühren: oben links entspricht ungefähr
 `X=0, Y=0`, unten rechts `X=319, Y=479`. Bei Abweichungen müssen die
 Touchachsen anhand des Hardwaretests angepasst werden.
@@ -206,7 +194,9 @@ vertauschter Richtung `pin_a` und `pin_b` in der Konfiguration tauschen.
 
 Gemeinsames `GND`: rechts / 1, alternativ links / 1, 2 oder 22.
 
-Die Taster sind active-low und nutzen die internen Pull-ups des ESP32-S3. Eine Software-Entprellung ist in ESPHome einzuplanen.
+Die Taster sind in ESPHome als active-low-Binary-Sensoren mit den internen
+Pull-ups des ESP32-S3 und 10 ms Software-Entprellung umgesetzt. Ihre Zustände
+werden über MQTT veröffentlicht.
 
 Verbindliche erste Bedienzuordnung:
 
@@ -223,7 +213,7 @@ Die Bildschirmseiten werden nicht über separate Direktwahltasten gewählt:
 - Drehgeber kurz drücken: Auswahl bestätigen
 - Drehgeber optional lange drücken: zur Hauptseite zurückkehren
 
-### MAX98357A Audioverstärker (geplant)
+### MAX98357A Audioverstärker
 | MAX98357A-Pin | ESP32-Pin | ESP-Devboard: Stiftleiste / Pin-Nr. |
 |---|---|---|
 | `DIN` | `GPIO14` | rechts / 3 |

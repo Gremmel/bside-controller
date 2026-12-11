@@ -44,7 +44,8 @@ Ein kompakter Controller neben dem Bett mit:
 - Erste ESPHome-Hauptkonfiguration ist erstellt.
 - Mehrere Schaltplan-Formate sind vorhanden (SVG, Mermaid, Draw.io).
 - Pinbelegung auf den ESP32-S3-N16R8 angepasst: Display-SPI auf GPIO9/11/12/10; Touch, VL53L0X und APDS-9960 gemeinsam auf I²C GPIO38/39; DS18B20 auf GPIO8.
-- `MAX98357A/I2S` ist geplant und als Pinreservierung dokumentiert.
+- `MAX98357A/I2S` ist über die ESPHome-I²S-Lautsprecherausgabe eingebunden; der
+  Shutdown-Pin bleibt beim Start aus.
 - MQTT-Konfiguration auf Broker **ohne Benutzer/Passwort** angepasst.
 - Die RGB-LED des ESP32-S3-Boards an `GPIO48` zeigt den Betriebszustand: Rot ohne WLAN, Grün mit WLAN ohne MQTT, Lila bei vollständiger MQTT-Verbindung.
 - Der APDS-9960 ersetzt den bisherigen LDR und gibt Helligkeit, RGB, Näherung und Gesten digital aus.
@@ -53,18 +54,28 @@ Ein kompakter Controller neben dem Bett mit:
 
 ## Aktiver Inbetriebnahme-Schritt
 - Aktiv: WLAN, MQTT, OTA, Logger, die Onboard-RGB-LED auf GPIO48, der DS18B20 auf GPIO8, das Waveshare-Display, der FT6336U-Touch und der KY-040 samt Drucktaster auf GPIO40/41/42.
-- Das Display zeigt zur Inbetriebnahme lokal die Raumtemperatur, Drehgeber-Zählerstand/Drehrichtung/Tastenzustand sowie Farbtasten und einen Helligkeitsschieber für die Onboard-RGB-LED. Der MQTT-Schalter „Display Inbetriebnahme“ wechselt zum bisherigen HTTP-Testbild.
-- Der Drehencoder regelt die Display-Helligkeit in 5-%-Schritten (rechts heller, links dunkler, 0–100 %). Der aktuelle Wert erscheint auf der Inbetriebnahmeseite; der Touch-Schieber bleibt für die RGB-LED zuständig.
-- Deaktiviert: API sowie die übrige externe Hardware (VL53L0X, APDS-9960, vier zusätzliche Taster und MAX98357A).
+- Die Display-Navigation enthält Home, die vorgeladene Bildseite,
+  Einstellungen sowie Sensor- und Aktortestseiten im Inbetriebnahmemodus.
+- Der Drehencoder wechselt Seiten und bestätigt Menüpunkte. Im Aktortest
+  lassen sich RGB-LED, Backlight, MAX98357A und Touch-Farbflächen prüfen;
+  ein kurzer Testton wird lokal erzeugt. Die Testwerte werden auf dem Display
+  angezeigt.
+- Auf der Einstellungsseite öffnet der erste Rotary-Druck den Menümodus; der
+  zweite Druck öffnet den markierten Menüpunkt. Die Zustandsstruktur ist für
+  spätere Zahlenwerte mit einem separaten Editiermodus vorbereitet.
+- Deaktiviert: API. VL53L0X, APDS-9960, MAX98357A und die vier zusätzlichen
+  Taster sind in ESPHome aktiviert und müssen vor dem Flashen verdrahtet sein.
 - Der KiCad-Schaltplan bleibt bis zum erfolgreichen Steckbrett-Prototyp auf seinem bisherigen Stand; APDS-9960 und VL53L0X werden dort später nachgezogen.
 - Ziel: WLAN-/MQTT-/OTA-Verbindung testen, bevor Hardware schrittweise wieder aktiviert wird.
 
 ## Pflege-Checkliste (bei jeder Session aktualisieren)
 - **Stand zuletzt aktualisiert am:** 08.12.2026
 - **Zuletzt geändert von:** Chat-Assistent
-- **Aktueller Stand:** Board-Basistest mit angeschlossenem DS18B20 auf GPIO8; nativer KiCad-Zielschaltplan erstellt und mit ERC geprüft.
-- **Nächster sinnvoller Schritt:** DS18B20-Konfiguration übertragen und Temperaturmesswerte prüfen
-- **Blocker/Probleme:** Aktive MAX98357A-Audio-Implementierung ist noch offen
+- **Aktueller Stand:** ESPHome-Konfiguration mit DS18B20, VL53L0X, APDS-9960
+  und MAX98357A; nativer KiCad-Zielschaltplan erstellt und mit ERC geprüft.
+- **Nächster sinnvoller Schritt:** Sensorwerte und I²S-Ausgabe nach dem Verdrahten prüfen
+- **Blocker/Probleme:** Für den MAX98357A muss der Shutdown-Schalter
+  `MAX98357A Verstärker` zur Wiedergabe eingeschaltet werden.
 
 ## Wichtige Dateien
 - Projektverdrahtung: [docs/projekt_verkabelung.md](docs/projekt_verkabelung.md)

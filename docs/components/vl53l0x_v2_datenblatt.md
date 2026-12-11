@@ -63,7 +63,7 @@ und I²C-Pegel sicher zum ESP32-S3 kompatibel.
 
 ## ESPHome-Konfiguration
 
-Die Konfiguration bleibt während des Board-Basistests auskommentiert:
+Die Projektkonfiguration verwendet den gemeinsamen I²C-Bus:
 
 ```yaml
 i2c:

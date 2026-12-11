@@ -70,7 +70,7 @@ stark belasten.
 
 ## ESPHome-Konfiguration
 
-Die Projektkonfiguration bleibt bis zum Hardwaretest auskommentiert:
+Die Projektkonfiguration verwendet den gemeinsamen I²C-Bus:
 
 ```yaml
 i2c:

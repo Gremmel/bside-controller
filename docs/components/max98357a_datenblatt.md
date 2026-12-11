@@ -26,7 +26,9 @@
 - Bei Geräuschproblemen Lautstärke reduzieren und Versorgung prüfen.
 
 ## ESPHome-Verwendung
-- I2S-Ausgang über ESP32
+- `i2s_audio`-Bus und externer `speaker`-Ausgang über ESP32
+- Shutdown-Schalter `MAX98357A Verstärker` auf GPIO7; beim Start aus
+- Kurzer RTTTL-Testton im Aktortest ohne zusätzliche Audiodatei
 - Softwaretonerzeugung oder kurze gespeicherte Tondaten
 - MP3 später über geeignete ESPHome-Audio-/Media-Komponente und Flash-/PSRAM-Strategie
 

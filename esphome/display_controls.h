@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 
@@ -50,6 +51,11 @@ constexpr TouchAction touch_action(int x, int y, int origin_x, int origin_y, boo
     return {Control::BRIGHTNESS, 0, brightness};
   }
   return {};
+}
+
+inline float next_backlight_brightness(float brightness, bool is_on, bool brighter) {
+  const int percent = is_on ? static_cast<int>(std::lround(brightness * 100)) : 0;
+  return std::clamp(percent + (brighter ? 5 : -5), 0, 100) / 100.0f;
 }
 
 }  // namespace bedside_ui

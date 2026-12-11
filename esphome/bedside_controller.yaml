@@ -105,9 +105,12 @@ light:
     chipset: WS2812
     restore_mode: ALWAYS_OFF
   - platform: monochromatic
+    id: display_backlight
     name: "Display Backlight"
     output: display_backlight_pwm
     restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - script.execute: refresh_encoder_display
 
 spi:
   clk_pin: GPIO12
@@ -173,11 +176,17 @@ sensor:
       - globals.set:
           id: encoder_direction
           value: '1'
+      - script.execute:
+          id: adjust_display_backlight
+          brighter: true
       - script.execute: refresh_encoder_display
     on_anticlockwise:
       - globals.set:
           id: encoder_direction
           value: '-1'
+      - script.execute:
+          id: adjust_display_backlight
+          brighter: false
       - script.execute: refresh_encoder_display
     on_value:
       - script.execute: refresh_encoder_display
@@ -294,6 +303,25 @@ globals:
     initial_value: '0'
 
 script:
+  - id: adjust_display_backlight
+    parameters:
+      brighter: bool
+    then:
+      - lambda: |-
+          const auto &backlight = id(display_backlight).remote_values;
+          const float brightness = bedside_ui::next_backlight_brightness(
+              backlight.get_brightness(), backlight.is_on(), brighter);
+          const float current = backlight.is_on() ? backlight.get_brightness() : 0.0f;
+          if (std::abs(current - brightness) < 0.0001f) {
+            return;
+          }
+          auto call = id(display_backlight).make_call();
+          call.set_transition_length(0);
+          call.set_state(brightness > 0.0f);
+          if (brightness > 0.0f) {
+            call.set_brightness(brightness);
+          }
+          call.perform();
   - id: refresh_encoder_display
     then:
       - globals.set:
@@ -375,7 +403,7 @@ display:
         } else if (id(display_touch_pass) == 3) {
           dirty = display::Rect(16, 262, 288, 174);
         } else {
-          dirty = display::Rect(16, 198, 288, 56);
+          dirty = display::Rect(16, 188, 288, 66);
         }
         if (!dirty.is_set()) {
           return;
@@ -398,7 +426,7 @@ display:
       it.print(24, 22, id(display_heading), text, "Inbetriebnahme", background);
       it.print(24, 56, id(display_label), muted, "Live-Werte vom ESP32", background);
 
-      it.filled_rectangle(16, 88, 288, 100, panel);
+      it.filled_rectangle(16, 88, 288, 90, panel);
       it.print(32, 96, id(display_label), muted, "RAUMTEMPERATUR / DS18B20", panel);
       const float temperature = id(raumtemperatur).state;
       if (id(raumtemperatur).has_state() && std::isfinite(temperature)) {
@@ -408,19 +436,22 @@ display:
         it.print(32, 131, id(display_heading), accent, "Kein Messwert", panel);
       }
 
-      it.filled_rectangle(16, 198, 288, 56, panel);
+      it.filled_rectangle(16, 188, 288, 66, panel);
       if (id(navigation_encoder).has_state()) {
-        it.printf(32, 202, id(display_label), text, panel, TextAlign::TOP_LEFT,
+        it.printf(32, 190, id(display_label), text, panel, TextAlign::TOP_LEFT,
                   "Drehgeber: %.0f", id(navigation_encoder).state);
       } else {
-        it.print(32, 202, id(display_label), muted, "Drehgeber: --", panel);
+        it.print(32, 190, id(display_label), muted, "Drehgeber: --", panel);
       }
       const char *direction = id(encoder_direction) > 0 ? "Rechts"
           : id(encoder_direction) < 0 ? "Links" : "--";
       const char *button = !id(navigation_encoder_button).has_state() ? "--"
           : id(navigation_encoder_button).state ? "gedrueckt" : "frei";
-      it.printf(32, 228, id(display_label), accent, panel, TextAlign::TOP_LEFT,
+      it.printf(32, 210, id(display_label), accent, panel, TextAlign::TOP_LEFT,
                 "%s / Taste: %s", direction, button);
+      const auto &backlight = id(display_backlight).remote_values;
+      it.printf(32, 230, id(display_label), text, panel, TextAlign::TOP_LEFT,
+                "Display: %.0f%%", backlight.is_on() ? backlight.get_brightness() * 100 : 0.0f);
 
       it.filled_rectangle(16, 262, 288, 174, panel);
       it.print(32, 278, id(display_label), muted, "ONBOARD RGB-LED", panel);

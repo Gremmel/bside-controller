@@ -183,8 +183,14 @@ Inbetriebnahmeseite erscheinen Zählerstand, letzte Drehrichtung und
 Tastenzustand (`frei` / `gedrueckt`). Der active-low-Taster ist beim Drücken
 und Loslassen mit jeweils 10 ms entprellt. Zähler und Taste stehen auch
 über MQTT als „Navigationsgeber“ und „Navigationsgeber Taste“ zur Verfügung.
-Die Anzeige dient zunächst nur dem Hardwaretest: Drehen oder Drücken ändert
-noch keine Seite, LED-Farbe oder Helligkeit.
+Der Drehencoder regelt die Display-Hintergrundbeleuchtung: rechts um
+5 Prozentpunkte heller, links um 5 Prozentpunkte dunkler, begrenzt auf
+0–100 %. Bei 0 % ist das Display dunkel; ein Schritt nach rechts schaltet
+es mit 5 % wieder ein. Die Änderung erfolgt ohne Überblendung und funktioniert
+auch bei angezeigtem HTTP-Testbild. Auf der Inbetriebnahmeseite steht die
+aktuelle Einstellung als „Display: …%“ beim Drehgeber.
+Der Drucktaster dient weiterhin nur der Diagnose; die Onboard-RGB-LED wird
+unabhängig davon über die Touchflächen gesteuert.
 
 Beim Test eine Rastung nach rechts und links drehen und den Taster drücken:
 Zählrichtung und Schritte pro Rastung am konkreten Modul prüfen. Bei
@@ -241,6 +247,8 @@ Die Lautstärke wird softwareseitig über ESPHome/HA geregelt. Geplante Fähigke
 - `LCD_BL = GND/LOW` -> Backlight aus.
 - `LCD_BL = 3V3/HIGH` -> Backlight an.
 - ESPHome-PWM über `GPIO15`: 0 % = aus, 100 % = volle Helligkeit.
+- Der KY-040 regelt diese Helligkeit in 5-%-Schritten. Der Touch-Schieber
+  bleibt ausschließlich für die Onboard-RGB-LED zuständig.
 
 ## Nächste Schritte
 1. [../esphome/bedside_controller.yaml](../esphome/bedside_controller.yaml) ohne externe Hardware flashen und WLAN/MQTT/OTA prüfen.

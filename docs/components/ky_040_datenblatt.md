@@ -94,10 +94,20 @@ Bei der Inbetriebnahme Zählrichtung, Schritte pro Rastung sowie Drücken und
 Loslassen prüfen. Die Richtung hängt von der Modulbelegung ab; falls nötig
 `pin_a` und `pin_b` in der Konfiguration tauschen.
 
+## Aktuelle Helligkeitsregelung
+
+- Rechts drehen: Display-Helligkeit um 5 Prozentpunkte erhöhen.
+- Links drehen: Display-Helligkeit um 5 Prozentpunkte verringern.
+- Begrenzung auf 0–100 %; bei 0 % schaltet ein Schritt nach rechts das
+  Backlight wieder mit 5 % ein.
+- Die Änderung erfolgt direkt ohne Überblendung, auch im HTTP-Testbildmodus.
+- Die Inbetriebnahmeseite zeigt „Display: …%“ neben den Drehgeberdaten.
+- Der Touch-Schieber regelt weiterhin nur die Onboard-RGB-LED.
+
 ## Geplantes Bedienkonzept im Projekt
 
-Derzeit dienen Drehen und Drücken nur der Diagnoseanzeige. Die folgenden
-Bedienfunktionen sind noch nicht umgesetzt:
+Der Drucktaster dient derzeit nur der Diagnoseanzeige. Die folgenden
+Bedienfunktionen sind noch nicht umgesetzt; Drehen regelt aktuell das Backlight:
 
 - Drehen: zwischen Displayseiten oder Menüpunkten wechseln
 - Kurz drücken: Auswahl oder aktuellen Menüpunkt bestätigen

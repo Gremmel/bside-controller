@@ -54,6 +54,7 @@ Ein kompakter Controller neben dem Bett mit:
 ## Aktiver Inbetriebnahme-Schritt
 - Aktiv: WLAN, MQTT, OTA, Logger, die Onboard-RGB-LED auf GPIO48, der DS18B20 auf GPIO8, das Waveshare-Display, der FT6336U-Touch und der KY-040 samt Drucktaster auf GPIO40/41/42.
 - Das Display zeigt zur Inbetriebnahme lokal die Raumtemperatur, Drehgeber-Zählerstand/Drehrichtung/Tastenzustand sowie Farbtasten und einen Helligkeitsschieber für die Onboard-RGB-LED. Der MQTT-Schalter „Display Inbetriebnahme“ wechselt zum bisherigen HTTP-Testbild.
+- Der Drehencoder regelt die Display-Helligkeit in 5-%-Schritten (rechts heller, links dunkler, 0–100 %). Der aktuelle Wert erscheint auf der Inbetriebnahmeseite; der Touch-Schieber bleibt für die RGB-LED zuständig.
 - Deaktiviert: API sowie die übrige externe Hardware (VL53L0X, APDS-9960, vier zusätzliche Taster und MAX98357A).
 - Der KiCad-Schaltplan bleibt bis zum erfolgreichen Steckbrett-Prototyp auf seinem bisherigen Stand; APDS-9960 und VL53L0X werden dort später nachgezogen.
 - Ziel: WLAN-/MQTT-/OTA-Verbindung testen, bevor Hardware schrittweise wieder aktiviert wird.

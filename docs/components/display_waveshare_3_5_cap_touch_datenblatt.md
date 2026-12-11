@@ -159,6 +159,12 @@ tatsächlichen Einbaulage geprüft werden.
 - `LOW` beziehungsweise 0 %: aus
 - `HIGH` beziehungsweise 100 %: volle Helligkeit
 
+Der KY-040 regelt das Backlight direkt in 5-%-Schritten: rechts heller,
+links dunkler, begrenzt auf 0–100 %. Bei ausgeschaltetem Backlight stellt
+ein Schritt nach rechts 5 % ein. Die Inbetriebnahmeseite zeigt den Wert bei
+den Drehgeberdaten an. Diese Regelung funktioniert auch im HTTP-Testbildmodus
+und ist unabhängig vom RGB-LED-Touch-Schieber.
+
 Die Ansteuerung erfolgt direkt am Steuereingang des Moduls. Das Modul enthält
 die erforderliche Backlight-Schaltung; es wird kein externer MOSFET ergänzt.
 

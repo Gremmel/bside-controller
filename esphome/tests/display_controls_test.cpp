@@ -32,5 +32,22 @@ int main() {
   assert(touch_action(160, 408, 31, 408, false).control == Control::NONE);
   assert(touch_action(160, 408, 289, 408, false).control == Control::NONE);
   assert(touch_action(160, 408, 160, 430, false).control == Control::NONE);
-  std::cout << "Touch controls: palette edges, gaps, press-only selection, slider capture and endpoints passed\n";
+
+  assert(next_backlight_brightness(0.50f, true, true) == 0.55f);
+  assert(next_backlight_brightness(0.50f, true, false) == 0.45f);
+  assert(next_backlight_brightness(0.98f, true, true) == 1.0f);
+  assert(next_backlight_brightness(1.0f, true, true) == 1.0f);
+  assert(next_backlight_brightness(0.02f, true, false) == 0.0f);
+  assert(next_backlight_brightness(0.80f, false, true) == 0.05f);
+  assert(next_backlight_brightness(0.80f, false, false) == 0.0f);
+  float brightness = 1.0f;
+  for (int step = 0; step < 20; ++step) {
+    brightness = next_backlight_brightness(brightness, true, false);
+  }
+  assert(brightness == 0.0f);
+  for (int step = 0; step < 20; ++step) {
+    brightness = next_backlight_brightness(brightness, true, true);
+  }
+  assert(brightness == 1.0f);
+  std::cout << "Display controls: touch hit tests and backlight steps/limits/off recovery passed\n";
 }

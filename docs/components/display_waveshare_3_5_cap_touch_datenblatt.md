@@ -104,11 +104,12 @@ i2c:
 display:
   - platform: mipi_spi
     model: ST7796
+    invert_colors: true
     id: bedside_display
     cs_pin: GPIO10
     dc_pin: GPIO16
     reset_pin: GPIO17
-    data_rate: 10MHz
+    data_rate: 20MHz
 
 touchscreen:
   - platform: ft63x6
@@ -117,6 +118,35 @@ touchscreen:
     interrupt_pin: GPIO21
     reset_pin: GPIO47
 ```
+
+`invert_colors: true` korrigiert die invertierte Darstellung; die korrekten
+Farben wurden am Gerät bestätigt. Sind nur Rot und Blau vertauscht, ist
+stattdessen die Einstellung `color_order` zu prüfen.
+
+Zur Inbetriebnahme zeigt die aktuelle Firmware die DS18B20-Raumtemperatur,
+Zählerstand/letzte Drehrichtung/Tastenzustand des KY-040 sowie Farbtasten
+und einen Helligkeitsschieber für die Onboard-RGB-LED. Drehgeberereignisse
+aktualisieren die kleine Drehgeberanzeige ohne vollständige Bildübertragung.
+Die Tasten wählen Rot, Grün, Blau, Lila, Weiß oder „Aus“; der Schieber regelt
+0–100 % per Tippen oder Ziehen. Die Display-Hintergrundbeleuchtung bleibt
+davon unabhängig. WLAN-/MQTT-Verbindungswechsel setzen weiterhin die
+bisherigen LED-Statusfarben und können eine manuelle Auswahl überschreiben.
+Der MQTT-Schalter „Display Inbetriebnahme“ ist standardmäßig an; ausgeschaltet
+wechselt er zum HTTP-Testbild. Die lokal gerenderten Schriften verwenden
+4-Bit-Kantenglättung. Roboto wird beim ersten Konfigurations-/Build-Aufruf
+über Google Fonts geladen und anschließend zwischengespeichert; zur Laufzeit
+wird dafür keine Internetverbindung benötigt.
+
+Die Inbetriebnahme-Anzeige zeigt zusätzlich bis zu zwei aktive Touchpunkte
+mit Fadenkreuz und Touch-ID/X-/Y-Koordinaten. Die Markierungen folgen dem Finger
+und verschwinden beim Loslassen. Die LED-Bedienelemente reagieren nur in
+dieser Ansicht; das HTTP-Testbild bleibt ohne Touch-Markierungen und LED-Bedienung.
+Touch-Ereignisse werden über 16 ms zusammengefasst. Alte/neue Markierungen und
+Koordinatenzeilen und bei Bedienung die LED-Fläche werden als getrennte Teilbereiche übertragen, um nicht bei
+jeder Fingerbewegung das gesamte Display neu zu senden. Dafür bleiben ein
+vollständiger Bildpuffer und deaktiviertes automatisches Löschen erforderlich.
+20 MHz SPI müssen am Aufbau auf Bildfehler geprüft werden; bei instabiler
+Steckbrettverkabelung kann auf 10 MHz zurückgestellt werden.
 
 Die genaue Displayrotation und gegebenenfalls `swap_xy`, `mirror_x` oder
 `mirror_y` für den Touchscreen müssen beim ersten Hardwaretest anhand der

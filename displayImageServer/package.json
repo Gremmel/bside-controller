@@ -8,6 +8,6 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "jpeg-js": "^0.4.4"
+    "sharp": "^0.34.5"
   }
 }

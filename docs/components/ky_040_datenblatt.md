@@ -30,15 +30,17 @@ Der KY-040 ist ein mechanischer Drehgeber mit zusätzlichem Drucktaster. Er eign
 
 Je nach Modulhersteller können die Anschlüsse in anderer Reihenfolge angeordnet sein. Vor dem Anschluss die Beschriftung auf der Platine prüfen.
 
-## Geplante ESP32-S3-Verbindung
+## Aktive ESP32-S3-Verbindung
 
-| KY-040-Pin | ESP32-S3-Pin |
-|---|---|
-| `CLK` | `GPIO40` |
-| `DT` | `GPIO41` |
-| `SW` | `GPIO42` |
-| `+` / `VCC` | `3V3` |
-| `GND` | `GND` |
+| KY-040-Pin | ESP32-S3-Pin | ESP-Devboard: Stiftleiste / Pin-Nr. |
+|---|---|---|
+| `CLK` | `GPIO40` | links / 15 |
+| `DT` | `GPIO41` | links / 16 |
+| `SW` | `GPIO42` | links / 17 |
+| `+` / `VCC` | `3V3` | rechts / 21 oder 22 |
+| `GND` | `GND` | rechts / 1 (alternativ links / 1, 2 oder 22) |
+
+Die Nummerierung entspricht dem [Board-Pinout](esp32_s3_n16r8_pinout_datenblatt.md#2-pin-belegung-pinout-table).
 
 Die Pins `GPIO40` bis `GPIO42` werden nicht für Flash, PSRAM, USB oder vorhandene Projektfunktionen benötigt.
 
@@ -63,10 +65,13 @@ sensor:
     pin_a: GPIO40
     pin_b: GPIO41
     resolution: 1
+    restore_mode: ALWAYS_ZERO
+    publish_initial_value: true
 
 binary_sensor:
   - platform: gpio
     name: "Navigationsgeber Taste"
+    id: navigation_encoder_button
     pin:
       number: GPIO42
       mode:
@@ -78,7 +83,21 @@ binary_sensor:
       - delayed_off: 10ms
 ```
 
-## Bedienkonzept im Projekt
+Die aktive [Firmware](../../esphome/bedside_controller.yaml) ergänzt dazu
+Display-Aktualisierungen für Dreh- und Tasterereignisse. Die Inbetriebnahmeseite
+zeigt den Zählerstand, die letzte Drehrichtung (`Rechts` / `Links`) und
+`Taste: frei` beziehungsweise `Taste: gedrueckt`. Der Zähler startet bei jedem
+Neustart bei null; vor der ersten Drehung wird die Richtung als `--` angezeigt.
+Die Eingänge werden außerdem über MQTT bereitgestellt.
+
+Bei der Inbetriebnahme Zählrichtung, Schritte pro Rastung sowie Drücken und
+Loslassen prüfen. Die Richtung hängt von der Modulbelegung ab; falls nötig
+`pin_a` und `pin_b` in der Konfiguration tauschen.
+
+## Geplantes Bedienkonzept im Projekt
+
+Derzeit dienen Drehen und Drücken nur der Diagnoseanzeige. Die folgenden
+Bedienfunktionen sind noch nicht umgesetzt:
 
 - Drehen: zwischen Displayseiten oder Menüpunkten wechseln
 - Kurz drücken: Auswahl oder aktuellen Menüpunkt bestätigen

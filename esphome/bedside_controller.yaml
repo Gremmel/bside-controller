@@ -1,6 +1,8 @@
 esphome:
   name: bedside-controller
   friendly_name: Bedside Controller
+  includes:
+    - display_controls.h
   on_boot:
     priority: -100
     then:
@@ -68,30 +70,30 @@ mqtt:
           green: 100%
           blue: 0%
           brightness: 20%
-  # on_message:
-  #   - topic: bedside_controller/display/image_url/set
-  #     then:
-  #       - mqtt.publish:
-  #           topic: bedside_controller/display/image_status/state
-  #           payload: loading
-  #           retain: true
-  #       - online_image.set_url:
-  #           id: bedside_image
-  #           url: !lambda 'return x;'
-  #           update: true
-  #   - topic: bedside_controller/display/refresh
-  #     then:
-  #       - mqtt.publish:
-  #           topic: bedside_controller/display/image_status/state
-  #           payload: loading
-  #           retain: true
-  #       - component.update: bedside_image
+  on_message:
+    - topic: bedside_controller/display/image_url/set
+      then:
+        - mqtt.publish:
+            topic: bedside_controller/display/image_status/state
+            payload: loading
+            retain: true
+        - online_image.set_url:
+            id: bedside_image
+            url: !lambda 'return x;'
+            update: true
+    - topic: bedside_controller/display/refresh
+      then:
+        - mqtt.publish:
+            topic: bedside_controller/display/image_status/state
+            payload: loading
+            retain: true
+        - component.update: bedside_image
 
-# output:
-#   - platform: ledc
-#     pin: GPIO15
-#     id: display_backlight_pwm
-#     frequency: 1000 Hz
+output:
+  - platform: ledc
+    pin: GPIO15
+    id: display_backlight_pwm
+    frequency: 1000 Hz
 
 light:
   - platform: esp32_rmt_led_strip
@@ -102,54 +104,53 @@ light:
     channel_colors: GRB
     chipset: WS2812
     restore_mode: ALWAYS_OFF
-  # - platform: monochromatic
-  #   name: "Display Backlight"
-  #   output: display_backlight_pwm
-  #   restore_mode: RESTORE_DEFAULT_ON
+  - platform: monochromatic
+    name: "Display Backlight"
+    output: display_backlight_pwm
+    restore_mode: RESTORE_DEFAULT_ON
 
-# spi:
-#   clk_pin: GPIO12
-#   mosi_pin: GPIO11
-#   miso_pin: GPIO9
+spi:
+  clk_pin: GPIO12
+  mosi_pin: GPIO11
+  miso_pin: GPIO9
 
-# i2c:
-#   sda: GPIO38
-#   scl: GPIO39
-#   scan: true
+i2c:
+  sda: GPIO38
+  scl: GPIO39
+  scan: true
 
 # apds9960:
 #   id: apds9960_sensor
 #   address: 0x39
 #   update_interval: 1s
 
-# http_request:
-#   id: pi4_http
-#   timeout: 10s
-#   verify_ssl: false
+http_request:
+  id: pi4_http
+  timeout: 10s
+  verify_ssl: false
 
-# image:
-#   - platform: online_image
-#     id: bedside_image
-#     http_request_id: pi4_http
-#     url: "http://192.168.178.5:8080/display.jpg"
-#     format: JPEG
-#     type: RGB565
-#     resize: 160x240
-#     buffer_size: 4096
-#     update_interval: never
-#     on_download_finished:
-#       then:
-#         - component.update: bedside_display
-#         - mqtt.publish:
-#             topic: bedside_controller/display/image_status/state
-#             payload: !lambda 'return cached ? "ready_cached" : "ready";'
-#             retain: true
-#     on_error:
-#       then:
-#         - mqtt.publish:
-#             topic: bedside_controller/display/image_status/state
-#             payload: error
-#             retain: true
+image:
+  - platform: online_image
+    id: bedside_image
+    http_request_id: pi4_http
+    url: "http://192.168.178.5:8080/display.jpg"
+    format: JPEG
+    type: RGB565
+    buffer_size: 4096
+    update_interval: 5min
+    on_download_finished:
+      then:
+        - component.update: bedside_display
+        - mqtt.publish:
+            topic: bedside_controller/display/image_status/state
+            payload: !lambda 'return cached ? "ready_cached" : "ready";'
+            retain: true
+    on_error:
+      then:
+        - mqtt.publish:
+            topic: bedside_controller/display/image_status/state
+            payload: error
+            retain: true
 
 one_wire:
   - platform: gpio
@@ -160,6 +161,42 @@ sensor:
     name: "Raumtemperatur"
     id: raumtemperatur
     update_interval: 10s
+  - platform: rotary_encoder
+    name: "Navigationsgeber"
+    id: navigation_encoder
+    pin_a: GPIO40
+    pin_b: GPIO41
+    resolution: 1
+    restore_mode: ALWAYS_ZERO
+    publish_initial_value: true
+    on_clockwise:
+      - globals.set:
+          id: encoder_direction
+          value: '1'
+      - script.execute: refresh_encoder_display
+    on_anticlockwise:
+      - globals.set:
+          id: encoder_direction
+          value: '-1'
+      - script.execute: refresh_encoder_display
+    on_value:
+      - script.execute: refresh_encoder_display
+
+binary_sensor:
+  - platform: gpio
+    name: "Navigationsgeber Taste"
+    id: navigation_encoder_button
+    pin:
+      number: GPIO42
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 10ms
+      - delayed_off: 10ms
+    on_state:
+      - script.execute: refresh_encoder_display
 
 # sensor:
 #   - platform: vl53l0x
@@ -211,36 +248,317 @@ sensor:
 #     direction: right
 #     name: "Geste nach rechts"
 
-# display:
-#   - platform: mipi_spi
-#     id: bedside_display
-#     model: ST7796
-#     cs_pin: GPIO10
-#     dc_pin: GPIO16
-#     reset_pin: GPIO17
-#     data_rate: 10MHz
-#     update_interval: never
-#     lambda: |-
-#       it.fill(Color::BLACK);
-#       auto *image = id(bedside_image);
-#       for (int y = 0; y < image->get_height(); y++) {
-#         for (int x = 0; x < image->get_width(); x++) {
-#           it.filled_rectangle(x * 2, y * 2, 2, 2, image->get_pixel(x, y));
-#         }
-#       }
+font:
+  - file: "gfonts://Roboto"
+    id: display_label
+    size: 16
+    bpp: 4
+  - file: "gfonts://Roboto"
+    id: display_heading
+    size: 24
+    bpp: 4
+  - file: "gfonts://Roboto"
+    id: display_value
+    size: 44
+    bpp: 4
+    glyphs: " -0123456789.C°"
 
-# touchscreen:
-#   - platform: ft63x6
-#     id: bedside_touchscreen
-#     display: bedside_display
-#     interrupt_pin: GPIO21
-#     reset_pin: GPIO47
+switch:
+  - platform: template
+    id: display_commissioning
+    name: "Display Inbetriebnahme"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - component.update: bedside_display
+    turn_off_action:
+      - component.update: bedside_image
+      - component.update: bedside_display
+
+globals:
+  - id: display_touch_pass
+    type: int
+    restore_value: false
+    initial_value: '0'
+  - id: display_led_dirty
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: display_encoder_dirty
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: encoder_direction
+    type: int
+    restore_value: false
+    initial_value: '0'
+
+script:
+  - id: refresh_encoder_display
+    then:
+      - globals.set:
+          id: display_encoder_dirty
+          value: 'true'
+      - if:
+          condition:
+            and:
+              - switch.is_on: display_commissioning
+              - not:
+                  script.is_running: refresh_touch_display
+          then:
+            - script.execute: refresh_touch_display
+  - id: refresh_touch_display
+    mode: single
+    then:
+      - delay: 16ms
+      - if:
+          condition:
+            switch.is_on: display_commissioning
+          then:
+            - lambda: |-
+                // Separate transfers avoid sending the gap between marker and footer.
+                id(display_touch_pass) = 1;
+                id(bedside_display).update();
+                id(display_touch_pass) = 2;
+                id(bedside_display).update();
+                if (id(display_led_dirty)) {
+                  id(display_touch_pass) = 3;
+                  id(bedside_display).update();
+                  id(display_led_dirty) = false;
+                }
+                if (id(display_encoder_dirty)) {
+                  id(display_touch_pass) = 4;
+                  id(bedside_display).update();
+                  id(display_encoder_dirty) = false;
+                }
+                id(display_touch_pass) = 0;
+
+display:
+  - platform: mipi_spi
+    id: bedside_display
+    model: ST7796
+    invert_colors: true
+    cs_pin: GPIO10
+    dc_pin: GPIO16
+    reset_pin: GPIO17
+    data_rate: 20MHz
+    buffer_size: 100%
+    auto_clear_enabled: false
+    update_interval: 1s
+    lambda: |-
+      static display::Rect previous_touch_bounds;
+      if (!id(display_commissioning).state) {
+        previous_touch_bounds = display::Rect();
+        it.fill(Color::BLACK);
+        it.image(0, 0, id(bedside_image));
+        return;
+      }
+
+      const auto touches = id(bedside_touchscreen).get_touches();
+      display::Rect touch_bounds;
+      for (const auto &touch : touches) {
+        if (touch.state == touchscreen::STATE_PRESSED ||
+            touch.state == touchscreen::STATE_UPDATED) {
+          touch_bounds.extend(display::Rect(touch.x - 16, touch.y - 16, 33, 33));
+        }
+      }
+      const bool partial_update = id(display_touch_pass) != 0;
+      if (partial_update) {
+        display::Rect dirty;
+        if (id(display_touch_pass) == 1) {
+          dirty = previous_touch_bounds;
+          if (touch_bounds.is_set()) {
+            dirty.extend(touch_bounds);
+          }
+        } else if (id(display_touch_pass) == 2) {
+          dirty = display::Rect(0, 440, it.get_width(), it.get_height() - 440);
+        } else if (id(display_touch_pass) == 3) {
+          dirty = display::Rect(16, 262, 288, 174);
+        } else {
+          dirty = display::Rect(16, 198, 288, 56);
+        }
+        if (!dirty.is_set()) {
+          return;
+        }
+        dirty.shrink(display::Rect(0, 0, it.get_width(), it.get_height()));
+        it.start_clipping(dirty);
+      }
+
+      const Color background(10, 19, 30);
+      const Color panel(22, 38, 54);
+      const Color text(240, 246, 252);
+      const Color muted(158, 180, 200);
+      const Color accent(139, 194, 255);
+      if (partial_update) {
+        const auto clip = it.get_clipping();
+        it.filled_rectangle(clip.x, clip.y, clip.w, clip.h, background);
+      } else {
+        it.fill(background);
+      }
+      it.print(24, 22, id(display_heading), text, "Inbetriebnahme", background);
+      it.print(24, 56, id(display_label), muted, "Live-Werte vom ESP32", background);
+
+      it.filled_rectangle(16, 88, 288, 100, panel);
+      it.print(32, 96, id(display_label), muted, "RAUMTEMPERATUR / DS18B20", panel);
+      const float temperature = id(raumtemperatur).state;
+      if (id(raumtemperatur).has_state() && std::isfinite(temperature)) {
+        it.printf(32, 121, id(display_value), text, panel, TextAlign::TOP_LEFT,
+                  "%.1f °C", temperature);
+      } else {
+        it.print(32, 131, id(display_heading), accent, "Kein Messwert", panel);
+      }
+
+      it.filled_rectangle(16, 198, 288, 56, panel);
+      if (id(navigation_encoder).has_state()) {
+        it.printf(32, 202, id(display_label), text, panel, TextAlign::TOP_LEFT,
+                  "Drehgeber: %.0f", id(navigation_encoder).state);
+      } else {
+        it.print(32, 202, id(display_label), muted, "Drehgeber: --", panel);
+      }
+      const char *direction = id(encoder_direction) > 0 ? "Rechts"
+          : id(encoder_direction) < 0 ? "Links" : "--";
+      const char *button = !id(navigation_encoder_button).has_state() ? "--"
+          : id(navigation_encoder_button).state ? "gedrueckt" : "frei";
+      it.printf(32, 228, id(display_label), accent, panel, TextAlign::TOP_LEFT,
+                "%s / Taste: %s", direction, button);
+
+      it.filled_rectangle(16, 262, 288, 174, panel);
+      it.print(32, 278, id(display_label), muted, "ONBOARD RGB-LED", panel);
+      const auto &led = id(status_rgb_led).remote_values;
+      const bool on = led.is_on() && led.get_brightness() > 0.0f;
+      for (size_t index = 0; index <= bedside_ui::COLORS.size(); ++index) {
+        const int x = bedside_ui::BUTTON_X + index * bedside_ui::BUTTON_SPACING;
+        const int y = bedside_ui::BUTTON_Y;
+        Color swatch(48, 63, 78);
+        bool selected = !on;
+        if (index < bedside_ui::COLORS.size()) {
+          const auto &rgb = bedside_ui::COLORS[index];
+          swatch = Color(rgb.red, rgb.green, rgb.blue);
+          selected = on && std::abs(led.get_red() - rgb.red / 255.0f) < 0.01f &&
+                     std::abs(led.get_green() - rgb.green / 255.0f) < 0.01f &&
+                     std::abs(led.get_blue() - rgb.blue / 255.0f) < 0.01f;
+        }
+        it.filled_circle(x + 18, y + 18, 18, selected ? text : panel);
+        it.filled_circle(x + 18, y + 18, 15, swatch);
+        if (index == bedside_ui::COLORS.size()) {
+          it.print(x + 18, y + 18, id(display_label), text, TextAlign::CENTER, "Aus", swatch);
+        }
+      }
+      const float brightness = on ? led.get_brightness() : 0.0f;
+      const int slider_x = bedside_ui::SLIDER_LEFT +
+          static_cast<int>(std::lround(brightness * (bedside_ui::SLIDER_RIGHT - bedside_ui::SLIDER_LEFT)));
+      it.printf(32, 368, id(display_label), text, panel, TextAlign::TOP_LEFT,
+                "Helligkeit: %.0f%%", brightness * 100);
+      it.filled_rectangle(bedside_ui::SLIDER_LEFT, bedside_ui::SLIDER_Y - 3,
+                          bedside_ui::SLIDER_RIGHT - bedside_ui::SLIDER_LEFT + 1, 6, muted);
+      it.filled_rectangle(bedside_ui::SLIDER_LEFT, bedside_ui::SLIDER_Y - 3,
+                          slider_x - bedside_ui::SLIDER_LEFT + 1, 6, accent);
+      it.filled_circle(slider_x, bedside_ui::SLIDER_Y, 9, text);
+      int touch_count = 0;
+      for (const auto &touch : touches) {
+        if (touch.state != touchscreen::STATE_PRESSED &&
+            touch.state != touchscreen::STATE_UPDATED) {
+          continue;
+        }
+        if (touch_count < 2) {
+          it.printf(24, 440 + touch_count * 20, id(display_label), text, background,
+                    TextAlign::TOP_LEFT, "Touch %u: X %u   Y %u",
+                    static_cast<unsigned>(touch.id), static_cast<unsigned>(touch.x),
+                    static_cast<unsigned>(touch.y));
+        }
+        touch_count++;
+      }
+      if (touch_count == 0) {
+        it.print(24, 440, id(display_label), muted, "Touch: Display beruehren", background);
+        it.print(24, 460, id(display_label), muted, "X: 0-319 / Y: 0-479", background);
+      }
+      for (const auto &touch : touches) {
+        if (touch.state != touchscreen::STATE_PRESSED &&
+            touch.state != touchscreen::STATE_UPDATED) {
+          continue;
+        }
+        const int x = touch.x;
+        const int y = touch.y;
+        it.filled_circle(x, y, 13, Color::BLACK);
+        it.filled_circle(x, y, 10, accent);
+        it.filled_circle(x, y, 7, Color::BLACK);
+        it.line(x - 16, y, x + 16, y, text);
+        it.line(x, y - 16, x, y + 16, text);
+      }
+      if (partial_update) {
+        it.end_clipping();
+      }
+      previous_touch_bounds = touch_bounds;
+
+touchscreen:
+  - platform: ft63x6
+    id: bedside_touchscreen
+    display: bedside_display
+    interrupt_pin: GPIO21
+    reset_pin: GPIO47
+    on_touch:
+      - if:
+          condition:
+            not:
+              script.is_running: refresh_touch_display
+          then:
+            - script.execute: refresh_touch_display
+    on_update:
+      - lambda: |-
+          if (!id(display_commissioning).state) {
+            return;
+          }
+          for (const auto &touch : touches) {
+            if (touch.state != touchscreen::STATE_PRESSED &&
+                touch.state != touchscreen::STATE_UPDATED) {
+              continue;
+            }
+            const auto action = bedside_ui::touch_action(
+                touch.x, touch.y, touch.x_org, touch.y_org,
+                touch.state == touchscreen::STATE_PRESSED);
+            if (action.control == bedside_ui::Control::NONE) {
+              continue;
+            }
+            const auto &led = id(status_rgb_led).remote_values;
+            auto call = id(status_rgb_led).make_call();
+            call.set_transition_length(0);
+            if (action.control == bedside_ui::Control::COLOR) {
+              const auto &rgb = bedside_ui::COLORS[action.color_index];
+              call.set_rgb(rgb.red / 255.0f, rgb.green / 255.0f, rgb.blue / 255.0f);
+              call.set_state(true);
+            } else if (action.control == bedside_ui::Control::OFF) {
+              call.set_state(false);
+            } else {
+              const float brightness = led.is_on() ? led.get_brightness() : 0.0f;
+              if (std::abs(brightness - action.brightness) < 0.001f) {
+                break;
+              }
+              call.set_state(action.brightness > 0.0f);
+              if (action.brightness > 0.0f) {
+                call.set_brightness(action.brightness);
+              }
+            }
+            call.perform();
+            id(display_led_dirty) = true;
+            break;
+          }
+      - if:
+          condition:
+            not:
+              script.is_running: refresh_touch_display
+          then:
+            - script.execute: refresh_touch_display
+    on_release:
+      - if:
+          condition:
+            not:
+              script.is_running: refresh_touch_display
+          then:
+            - script.execute: refresh_touch_display
 
 
 # --- Weitere Hardware aktuell deaktiviert. Schrittweise OTA-aktivieren ---
 # MAX98357A geplant:
 # DIN=GPIO14, BCLK=GPIO13, LRCLK=GPIO18, SD=GPIO7
-# KY-040 geplant:
-# CLK=GPIO40, DT=GPIO41, SW=GPIO42, VCC=3V3
 # Taster 1-4 geplant:
 # GPIO1, GPIO2, GPIO5, GPIO6 jeweils nach GND, active-low

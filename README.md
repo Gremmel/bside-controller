@@ -48,12 +48,13 @@ Ein kompakter Controller neben dem Bett mit:
 - MQTT-Konfiguration auf Broker **ohne Benutzer/Passwort** angepasst.
 - Die RGB-LED des ESP32-S3-Boards an `GPIO48` zeigt den Betriebszustand: Rot ohne WLAN, Grün mit WLAN ohne MQTT, Lila bei vollständiger MQTT-Verbindung.
 - Der APDS-9960 ersetzt den bisherigen LDR und gibt Helligkeit, RGB, Näherung und Gesten digital aus.
-- Waveshare-ST7796S-Display und FT6336U-Touch sind dokumentiert und in der deaktivierten ESPHome-Planung vorbereitet.
+- Waveshare-ST7796S-Display und FT6336U-Touch sind in der ESPHome-Konfiguration aktiviert.
 - Lokale MQTT-Weboberfläche: [esphome/mqttView](esphome/mqttView), inklusive APDS-9960- und Statusinformationen.
 
 ## Aktiver Inbetriebnahme-Schritt
-- Aktiv: WLAN, MQTT, OTA, Logger, die Onboard-RGB-LED auf GPIO48 und der DS18B20 auf GPIO8.
-- Deaktiviert: API sowie die übrige externe Hardware (Display, Touch, VL53L0X, APDS-9960, KY-040, Taster und MAX98357A).
+- Aktiv: WLAN, MQTT, OTA, Logger, die Onboard-RGB-LED auf GPIO48, der DS18B20 auf GPIO8, das Waveshare-Display, der FT6336U-Touch und der KY-040 samt Drucktaster auf GPIO40/41/42.
+- Das Display zeigt zur Inbetriebnahme lokal die Raumtemperatur, Drehgeber-Zählerstand/Drehrichtung/Tastenzustand sowie Farbtasten und einen Helligkeitsschieber für die Onboard-RGB-LED. Der MQTT-Schalter „Display Inbetriebnahme“ wechselt zum bisherigen HTTP-Testbild.
+- Deaktiviert: API sowie die übrige externe Hardware (VL53L0X, APDS-9960, vier zusätzliche Taster und MAX98357A).
 - Der KiCad-Schaltplan bleibt bis zum erfolgreichen Steckbrett-Prototyp auf seinem bisherigen Stand; APDS-9960 und VL53L0X werden dort später nachgezogen.
 - Ziel: WLAN-/MQTT-/OTA-Verbindung testen, bevor Hardware schrittweise wieder aktiviert wird.
 

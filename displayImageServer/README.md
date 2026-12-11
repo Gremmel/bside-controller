@@ -1,11 +1,13 @@
 # Display-Testbildserver
 
-Kleiner Node.js-Server für die Entwicklung des Waveshare-ST7796S-Bilddownloads. Er erzeugt beim Start ein JPEG mit `320 × 480` Pixeln.
+Kleiner Node.js-Server für die Entwicklung des Waveshare-ST7796S-Bilddownloads.
+Er rendert beim Start ein modernes SVG-Design und liefert es als JPEG mit
+`320 × 480` Pixeln aus.
 
 ## Start
 
 ```bash
-cd esphome/displayImageServer
+cd displayImageServer
 npm install
 npm start
 ```

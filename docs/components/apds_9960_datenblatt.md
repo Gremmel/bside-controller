@@ -51,16 +51,15 @@ Anschluss ist deshalb die Beschriftung des vorhandenen Moduls zu prüfen.
 | `VCC` / `VIN` | `3V3` |
 | `VL`, falls vorhanden | `3V3` |
 | `GND` | `GND` |
-| `SDA` | `GPIO38` |
-| `SCL` | `GPIO39` |
+| `SDA` | `GPIO19` |
+| `SCL` | `GPIO20` |
 | `INT` | nicht verbunden |
 
-Der APDS-9960 teilt sich den I²C-Bus mit:
+Der APDS-9960 teilt sich den Test-I²C-Bus mit:
 
 | Teilnehmer | Adresse |
 |---|---:|
 | VL53L0X | `0x29` |
-| FT6336U-Touchcontroller | `0x38` |
 | APDS-9960 | `0x39` |
 
 Die Adressen kollidieren nicht. Da mehrere Breakout-Module eigene
@@ -70,18 +69,22 @@ stark belasten.
 
 ## ESPHome-Konfiguration
 
-Die Projektkonfiguration verwendet den gemeinsamen I²C-Bus:
+Die Projektkonfiguration verwendet den Testbus des VL53L0X:
 
 ```yaml
 i2c:
-  sda: GPIO38
-  scl: GPIO39
-  scan: true
+  - id: i2c_vl53
+    sda: GPIO19
+    scl: GPIO20
+    frequency: 100kHz
+    scan: true
 
 apds9960:
   id: apds9960_sensor
+  i2c_id: i2c_vl53
   address: 0x39
-  update_interval: 1s
+  ambient_light_gain: 64x
+  update_interval: 250ms
 
 sensor:
   - platform: apds9960
@@ -94,20 +97,11 @@ sensor:
     type: proximity
     name: "Näherung"
 
-binary_sensor:
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    direction: left
-    name: "Geste nach links"
-
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    direction: right
-    name: "Geste nach rechts"
 ```
 
-In der eigentlichen Projektdatei sind zusätzlich die RGB-Kanäle sowie die
-Gestenrichtungen oben und unten vorbereitet.
+In der eigentlichen Projektdatei sind zusätzlich die RGB-Kanäle vorbereitet.
+Die Gestenerkennung ist deaktiviert, damit der Sensor den Gesten-FIFO nicht
+kontinuierlich abfragen und dadurch das Log sowie MQTT belasten muss.
 
 ESPHome gibt die Kanäle `clear`, `red`, `green`, `blue` und `proximity` als
 Prozentwerte aus. Der Clear-Kanal dient als Ersatz für den LDR. Die Werte

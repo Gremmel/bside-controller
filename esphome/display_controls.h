@@ -46,8 +46,10 @@ constexpr TouchAction touch_action(int x, int y, int origin_x, int origin_y, boo
   // Keep a slider gesture captured even when the finger leaves its hit area.
   if (origin_x >= SLIDER_LEFT - 8 && origin_x <= SLIDER_RIGHT + 8 &&
       origin_y >= SLIDER_HIT_TOP && origin_y < SLIDER_HIT_BOTTOM) {
-    const float brightness = static_cast<float>(std::clamp(x, SLIDER_LEFT, SLIDER_RIGHT) - SLIDER_LEFT) /
-                             (SLIDER_RIGHT - SLIDER_LEFT);
+    const float position = static_cast<float>(
+        std::clamp(x, SLIDER_LEFT, SLIDER_RIGHT) - SLIDER_LEFT) /
+        (SLIDER_RIGHT - SLIDER_LEFT);
+    const float brightness = 0.1f + position * 0.9f;
     return {Control::BRIGHTNESS, 0, brightness};
   }
   return {};

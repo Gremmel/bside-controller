@@ -5,7 +5,7 @@ Kompaktes Bedside-Controller-Projekt mit:
 - `ESP32-S3-N16R8`
 - Waveshare 3,5" Capacitive Touch LCD (ST7796S/FT6336U, 320 × 480)
 - `VL53L0X V2` Laser-Distanzsensor
-- `APDS-9960` RGB-, Gesten-, Näherungs- und Umgebungslichtsensor
+- `APDS-9960` RGB-, Näherungs- und Umgebungslichtsensor
 - `DS18B20` Temperatursensor
 - Steuerung/Anbindung per `MQTT`
 
@@ -89,7 +89,9 @@ Zum Prüfen nacheinander die Ecken berühren: oben links entspricht ungefähr
 Touchachsen anhand des Hardwaretests angepasst werden.
 
 Der MQTT-Schalter „Display Inbetriebnahme“ ist standardmäßig eingeschaltet
-und speichert seine Einstellung. Ausgeschaltet zeigt er wieder das HTTP-Testbild.
+und speichert seine Einstellung. Nach jedem Einschalten startet die Ansicht
+automatisch auf der Inbetriebnahmeseite mit den Sensorwerten.
+Ausgeschaltet zeigt er wieder das HTTP-Testbild.
 Die lokale Live-Anzeige benötigt weder WLAN noch einen laufenden Bildserver.
 Die Bilddownload-Funktion bleibt verfügbar und lädt per HTTP unter
 `http://192.168.178.5:8080/display.jpg`. Das Testbild hat 320 × 480 Pixel.
@@ -108,14 +110,18 @@ MQTT-Steuerung:
 |---|---|---|
 | `VIN` | `3V3` | rechts / 21 oder 22 |
 | `GND` | `GND` | rechts / 1 (alternativ links / 1, 2 oder 22) |
-| `SDA` | `GPIO38` | links / 13 |
-| `SCL` | `GPIO39` | links / 14 |
+| `SDA` | `GPIO19` | links / 3 |
+| `SCL` | `GPIO20` | links / 4 |
 | `GPIO1` | nicht verbunden | – |
 | `XSHUT` | nicht verbunden | – |
 
-Der VL53L0X nutzt mit der Standardadresse `0x29` denselben I²C-Bus wie der
-FT6336U-Touchcontroller. Die Adressen kollidieren nicht. `XSHUT` wird erst
-benötigt, wenn mehrere VL53L0X am selben Bus verwendet werden sollen.
+Der VL53L0X nutzt mit der Standardadresse `0x29` einen eigenen I²C-Bus auf
+GPIO19/GPIO20. Der FT6336U-Touchcontroller bleibt auf GPIO38/GPIO39.
+Für diesen separaten Bus müssen SDA und SCL jeweils über einen Pull-up
+(typischerweise 4,7 kΩ) an `3V3` gezogen werden, sofern das VL53L0X-Breakout
+keine eigenen I²C-Pull-ups besitzt.
+`XSHUT` wird erst benötigt, wenn mehrere VL53L0X am selben Bus verwendet
+werden sollen.
 
 ### DS18B20
 | DS18B20-Pin | ESP32-Pin | ESP-Devboard: Stiftleiste / Pin-Nr. |
@@ -144,12 +150,15 @@ Zusatz:
 | `VCC` / `VIN` | `3V3` | rechts / 21 oder 22 |
 | `VL`, falls vorhanden | `3V3` | rechts / 21 oder 22 |
 | `GND` | `GND` | rechts / 1 (alternativ links / 1, 2 oder 22) |
-| `SDA` | `GPIO38` | links / 13 |
-| `SCL` | `GPIO39` | links / 14 |
+| `SDA` | `GPIO19` | links / 3 |
+| `SCL` | `GPIO20` | links / 4 |
 | `INT` | nicht verbunden | – |
 
 Der APDS-9960 ersetzt den LDR und dessen 10-kΩ-Spannungsteiler vollständig.
-`GPIO4` wird nicht mehr benötigt und bleibt frei. Der Sensor verwendet die
+Für den aktuellen Bustest teilt er sich GPIO19/GPIO20 mit dem VL53L0X.
+Aktiviert ist zunächst nur der Clear-Kanal für Umgebungslicht; die
+Gestenerkennung bleibt deaktiviert.
+Der Sensor verwendet die
 I²C-Adresse `0x39`; damit kollidiert er weder mit dem FT6336U-Touchcontroller
 auf `0x38` noch mit dem VL53L0X auf `0x29`. Ein vorhandener `VL`-Pin versorgt
 die IR-LED für Näherungs- und Gestenerkennung und muss ebenfalls an `3V3`.

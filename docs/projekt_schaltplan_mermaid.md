@@ -21,6 +21,8 @@ flowchart LR
     EBL[GPIO15 BL PWM]
     ETSDA[GPIO38 Touch SDA]
     ETSCL[GPIO39 Touch SCL]
+    EVLSDA[GPIO19 VL53 SDA]
+    EVLSCL[GPIO20 VL53 SCL]
     ETINT[GPIO21 Touch INT]
     ETRST[GPIO47 Touch RST]
 
@@ -116,15 +118,15 @@ flowchart LR
   %% Distance sensor wiring
   E3V3 --- LVIN
   EGND --- LGND
-  ETSDA --- LSDA
-  ETSCL --- LSCL
+  EVLSDA --- LSDA
+  EVLSCL --- LSCL
 
   %% APDS-9960 wiring
   E3V3 --- AVCC
   E3V3 --- AVL
   EGND --- AGND
-  ETSDA --- ASDA
-  ETSCL --- ASCL
+  EVLSDA --- ASDA
+  EVLSCL --- ASCL
 
   %% DS wiring
   E3V3 --- SVDD
@@ -158,8 +160,8 @@ flowchart LR
 | Waveshare ST7796S | MISO / MOSI / SCLK | GPIO9 / GPIO11 / GPIO12 |
 | Waveshare ST7796S | LCD_CS / DC / RST / BL | GPIO10 / GPIO16 / GPIO17 / GPIO15 |
 | Waveshare FT6336U | SDA / SCL / INT / RST | GPIO38 / GPIO39 / GPIO21 / GPIO47 |
-| VL53L0X V2 | SDA / SCL | GPIO38 / GPIO39, gemeinsamer I²C-Bus |
-| APDS-9960 | SDA / SCL | GPIO38 / GPIO39, gemeinsamer I²C-Bus |
+| VL53L0X V2 | SDA / SCL | GPIO19 / GPIO20, eigener I²C-Bus |
+| APDS-9960 | SDA / SCL | GPIO19 / GPIO20, gemeinsam mit VL53L0X |
 | DS18B20 | DQ | GPIO8 + 4.7k Pull-up nach 3V3 |
 | KY-040 | CLK / DT / SW | GPIO40 / GPIO41 / GPIO42 |
 | Taster | 1 / 2 / 3 / 4 | GPIO1 / GPIO2 / GPIO5 / GPIO6, active-low |

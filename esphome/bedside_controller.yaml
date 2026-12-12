@@ -12,6 +12,10 @@ esphome:
           green: 0%
           blue: 0%
           brightness: 20%
+      - switch.turn_on: display_commissioning
+      - light.turn_on:
+          id: display_backlight
+          brightness: 100%
 
 esp32:
   board: esp32-s3-devkitc1-n16r8
@@ -23,8 +27,10 @@ psram:
   mode: octal
 
 logger:
+  hardware_uart: UART0
+  level: INFO
 
-# api:
+api:
 
 ota:
   - platform: esphome
@@ -94,6 +100,8 @@ output:
     pin: GPIO15
     id: display_backlight_pwm
     frequency: 1000 Hz
+    min_power: 10%
+    zero_means_zero: true
 
 light:
   - platform: esp32_rmt_led_strip
@@ -118,14 +126,23 @@ spi:
   miso_pin: GPIO9
 
 i2c:
-  sda: GPIO38
-  scl: GPIO39
-  scan: true
+  - id: i2c_touch
+    sda: GPIO38
+    scl: GPIO39
+    frequency: 100kHz
+    scan: true
+  - id: i2c_vl53
+    sda: GPIO19
+    scl: GPIO20
+    frequency: 100kHz
+    scan: true
 
 apds9960:
   id: apds9960_sensor
+  i2c_id: i2c_vl53
   address: 0x39
-  update_interval: 1s
+  ambient_light_gain: 64x
+  update_interval: 250ms
 
 i2s_audio:
   - id: max98357a_bus
@@ -203,7 +220,7 @@ sensor:
           } else if (id(display_ui_mode) == 2) {
             return;
           } else if (id(display_page) >= 3) {
-            id(display_page) = id(display_page) == 3 ? 4 : 3;
+            id(display_page) = id(display_page) == 5 ? 3 : id(display_page) + 1;
           } else {
             id(display_page) = (id(display_page) + 1) % 3;
           }
@@ -218,7 +235,7 @@ sensor:
           } else if (id(display_ui_mode) == 2) {
             return;
           } else if (id(display_page) >= 3) {
-            id(display_page) = id(display_page) == 4 ? 3 : 4;
+            id(display_page) = id(display_page) == 3 ? 5 : id(display_page) - 1;
           } else {
             id(display_page) = (id(display_page) + 2) % 3;
           }
@@ -228,34 +245,14 @@ sensor:
   - platform: vl53l0x
     name: "Abstand"
     id: distance_sensor
+    i2c_id: i2c_vl53
     address: 0x29
-    update_interval: 1s
+    update_interval: 0.5s
   - platform: apds9960
     apds9960_id: apds9960_sensor
     type: clear
-    name: "Umgebungshelligkeit"
-    id: apds_clear
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    type: red
-    name: "Umgebungsfarbe Rot"
-    id: apds_red
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    type: green
-    name: "Umgebungsfarbe Gruen"
-    id: apds_green
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    type: blue
-    name: "Umgebungsfarbe Blau"
-    id: apds_blue
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    type: proximity
-    name: "Naeherung"
-    id: apds_proximity
-
+    name: "Umgebungshelligkeit Test"
+    id: apds_clear_test
 binary_sensor:
   - platform: gpio
     name: "Navigationsgeber Taste"
@@ -279,27 +276,13 @@ binary_sensor:
           } else if (id(display_ui_mode) == 0 && id(display_page) == 3) {
             id(display_page) = 4;
           } else if (id(display_ui_mode) == 0 && id(display_page) == 4) {
+            id(display_page) = 5;
+          } else if (id(display_ui_mode) == 0 && id(display_page) == 5) {
             id(display_page) = 0;
           }
       - script.execute: refresh_encoder_display
     on_state:
       - script.execute: refresh_encoder_display
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    direction: up
-    name: "Geste nach oben"
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    direction: down
-    name: "Geste nach unten"
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    direction: left
-    name: "Geste nach links"
-  - platform: apds9960
-    apds9960_id: apds9960_sensor
-    direction: right
-    name: "Geste nach rechts"
   - platform: gpio
     name: "Taster 1"
     id: button_1
@@ -396,7 +379,7 @@ switch:
     restore_mode: RESTORE_DEFAULT_ON
     turn_on_action:
       - lambda: |-
-          id(display_page) = 0;
+          id(display_page) = 3;
           id(display_ui_mode) = 0;
       - component.update: bedside_display
     turn_off_action:
@@ -431,7 +414,7 @@ globals:
   - id: display_page
     type: int
     restore_value: false
-    initial_value: '0'
+    initial_value: '3'
   - id: display_ui_mode
     type: int
     restore_value: false
@@ -521,7 +504,8 @@ display:
       const char *page_title = id(display_page) == 0 ? "Home"
           : id(display_page) == 2 ? "Einstellungen"
           : id(display_page) == 3 ? "Inbetriebnahme: Sensoren"
-          : "Inbetriebnahme: Aktoren";
+          : id(display_page) == 4 ? "Inbetriebnahme: Aktortests"
+          : "Inbetriebnahme: LED";
       it.print(24, 22, id(display_heading), text, page_title, background);
       it.print(24, 56, id(display_label), muted, "Bedside Controller", background);
 
@@ -553,37 +537,51 @@ display:
                   "Temperatur: %.1f C", id(raumtemperatur).state);
         it.printf(32, 166, id(display_label), text, panel, TextAlign::TOP_LEFT,
                   "Abstand: %.0f mm", id(distance_sensor).state * 1000.0f);
-        it.printf(32, 192, id(display_label), text, panel, TextAlign::TOP_LEFT,
-                  "Helligkeit: %.0f", id(apds_clear).state);
-        it.printf(32, 218, id(display_label), text, panel, TextAlign::TOP_LEFT,
-                  "RGB: %.0f / %.0f / %.0f", id(apds_red).state,
-                  id(apds_green).state, id(apds_blue).state);
-        it.printf(32, 244, id(display_label), text, panel, TextAlign::TOP_LEFT,
-                  "Naehe: %.0f", id(apds_proximity).state);
-        it.printf(32, 282, id(display_label), accent, panel, TextAlign::TOP_LEFT,
+        if (id(apds_clear_test).has_state() && std::isfinite(id(apds_clear_test).state)) {
+          it.printf(32, 192, id(display_label), text, panel, TextAlign::TOP_LEFT,
+                    "Umgebungslicht: %.0f", id(apds_clear_test).state);
+        } else {
+          it.print(32, 192, id(display_label), muted, "Umgebungslicht: --", panel);
+        }
+        it.printf(32, 218, id(display_label), accent, panel, TextAlign::TOP_LEFT,
                   "Taster: %d %d %d %d", id(button_1).state, id(button_2).state,
                   id(button_3).state, id(button_4).state);
-        it.printf(32, 310, id(display_label), muted, panel, TextAlign::TOP_LEFT,
+        it.printf(32, 244, id(display_label), muted, panel, TextAlign::TOP_LEFT,
                   "Rotary: %s", id(navigation_encoder_button).state ? "gedrueckt" : "frei");
-        it.print(32, 360, id(display_label), muted, "Druecken: Aktortest", panel);
-      } else {
-        it.filled_rectangle(16, 96, 288, 300, panel);
+        it.print(32, 282, id(display_label), muted, "Druecken: Aktortest", panel);
+      } else if (id(display_page) == 4) {
+        it.filled_rectangle(16, 96, 288, 330, panel);
         it.print(32, 108, id(display_label), muted, "AKTOREN", panel);
-        it.print(32, 140, id(display_label), text, "RGB-LED per Touch testen", panel);
-        it.filled_rectangle(16, 160, 288, 40, Color(32, 52, 70));
-        it.printf(32, 172, id(display_label), text, Color(32, 52, 70), TextAlign::TOP_LEFT,
+        it.print(32, 120, id(display_label), text, "Aktortests", panel);
+        it.filled_rectangle(16, 136, 288, 36, Color(32, 52, 70));
+        it.printf(32, 148, id(display_label), text, Color(32, 52, 70), TextAlign::TOP_LEFT,
                   "LED: %s", id(status_rgb_led).remote_values.is_on() ? "AN" : "AUS");
-        it.filled_rectangle(16, 208, 288, 40, Color(32, 52, 70));
-        it.printf(32, 220, id(display_label), text, Color(32, 52, 70), TextAlign::TOP_LEFT,
-                  "Backlight: %.0f%%", id(display_backlight).remote_values.is_on()
-                      ? id(display_backlight).remote_values.get_brightness() * 100.0f : 0.0f);
-        it.filled_rectangle(16, 256, 288, 40, Color(32, 52, 70));
-        it.printf(32, 268, id(display_label), text, Color(32, 52, 70), TextAlign::TOP_LEFT,
+        it.print(32, 192, id(display_label), muted, "Display-Helligkeit", panel);
+        it.filled_rectangle(16, 224, 288, 36, Color(32, 52, 70));
+        it.printf(32, 236, id(display_label), text, Color(32, 52, 70), TextAlign::TOP_LEFT,
                   "Verstaerker: %s", id(max98357a_shutdown).state ? "AN" : "AUS");
-        it.filled_rectangle(16, 304, 288, 40, Color(32, 52, 70));
-        it.print(32, 316, id(display_label), text, "Testton abspielen", Color(32, 52, 70));
-        it.print(32, 264, id(display_label), accent, "Touch-Farben / Helligkeit", panel);
-        it.print(32, 300, id(display_label), muted, "Druecken: Home", panel);
+        it.filled_rectangle(16, 268, 288, 36, Color(32, 52, 70));
+        it.print(32, 280, id(display_label), text, "Testton abspielen", Color(32, 52, 70));
+        const auto &backlight = id(display_backlight).remote_values;
+        const float backlight_brightness = backlight.is_on()
+            ? backlight.get_brightness() : 0.0f;
+        it.printf(32, 326, id(display_label), muted, panel, TextAlign::TOP_LEFT,
+                  "Display: %.0f%%", backlight_brightness * 100.0f);
+        it.filled_rectangle(bedside_ui::SLIDER_LEFT, bedside_ui::SLIDER_Y - 3,
+                            bedside_ui::SLIDER_RIGHT - bedside_ui::SLIDER_LEFT + 1, 6, muted);
+        const float backlight_position = std::clamp(
+            (backlight_brightness - 0.1f) / 0.9f, 0.0f, 1.0f);
+        const int backlight_slider_x = bedside_ui::SLIDER_LEFT +
+            static_cast<int>(std::lround(backlight_position *
+                                         (bedside_ui::SLIDER_RIGHT - bedside_ui::SLIDER_LEFT)));
+        it.filled_rectangle(bedside_ui::SLIDER_LEFT, bedside_ui::SLIDER_Y - 3,
+                            backlight_slider_x - bedside_ui::SLIDER_LEFT + 1, 6, accent);
+        it.filled_circle(backlight_slider_x, bedside_ui::SLIDER_Y, 9, text);
+      } else {
+        it.filled_rectangle(16, 96, 288, 330, panel);
+        it.print(32, 108, id(display_label), muted, "LED-FARBE / HELLIGKEIT", panel);
+        it.print(32, 140, id(display_label), text, "Farbe per Touch waehlen", panel);
+        it.print(32, 280, id(display_label), accent, "Touch-Farben", panel);
         for (size_t index = 0; index <= bedside_ui::COLORS.size(); ++index) {
           const int x = bedside_ui::BUTTON_X + index * bedside_ui::BUTTON_SPACING;
           Color swatch(48, 63, 78);
@@ -593,6 +591,19 @@ display:
           }
           it.filled_circle(x + 18, bedside_ui::BUTTON_Y + 18, 15, swatch);
         }
+        const auto &led = id(status_rgb_led).remote_values;
+        const float led_brightness = led.is_on() ? led.get_brightness() : 0.0f;
+        it.printf(32, 354, id(display_label), muted, panel, TextAlign::TOP_LEFT,
+                  "LED-Helligkeit: %.0f%%", led_brightness * 100.0f);
+        it.filled_rectangle(bedside_ui::SLIDER_LEFT, bedside_ui::SLIDER_Y - 3,
+                            bedside_ui::SLIDER_RIGHT - bedside_ui::SLIDER_LEFT + 1, 6, muted);
+        const float slider_position = led_brightness;
+        const int slider_x = bedside_ui::SLIDER_LEFT +
+            static_cast<int>(std::lround(slider_position *
+                                         (bedside_ui::SLIDER_RIGHT - bedside_ui::SLIDER_LEFT)));
+        it.filled_rectangle(bedside_ui::SLIDER_LEFT, bedside_ui::SLIDER_Y - 3,
+                            slider_x - bedside_ui::SLIDER_LEFT + 1, 6, accent);
+        it.filled_circle(slider_x, bedside_ui::SLIDER_Y, 9, text);
         it.print(32, 440, id(display_label), muted, "Taster 1/4: Home", background);
       }
       return;
@@ -734,6 +745,7 @@ display:
 touchscreen:
   - platform: ft63x6
     id: bedside_touchscreen
+    i2c_id: i2c_touch
     display: bedside_display
     interrupt_pin: GPIO21
     reset_pin: GPIO47
@@ -746,7 +758,8 @@ touchscreen:
             - script.execute: refresh_touch_display
     on_update:
       - lambda: |-
-          if (!id(display_commissioning).state || id(display_page) != 4) {
+          if (!id(display_commissioning).state ||
+              (id(display_page) != 4 && id(display_page) != 5)) {
             return;
           }
           for (const auto &touch : touches) {
@@ -754,22 +767,14 @@ touchscreen:
                 touch.state != touchscreen::STATE_UPDATED) {
               continue;
             }
-            if (touch.state == touchscreen::STATE_PRESSED &&
+            if (id(display_page) == 4 &&
+                touch.state == touchscreen::STATE_PRESSED &&
                 touch.x >= 16 && touch.x < 304) {
-              if (touch.y >= 208 && touch.y < 248) {
-                auto call = id(display_backlight).make_call();
-                call.set_state(!id(display_backlight).remote_values.is_on());
-                if (!id(display_backlight).remote_values.is_on()) {
-                  call.set_brightness(1.0f);
-                }
-                call.perform();
-                break;
-              }
-              if (touch.y >= 256 && touch.y < 296) {
+              if (touch.y >= 224 && touch.y < 260) {
                 id(max98357a_shutdown).toggle();
                 break;
               }
-              if (touch.y >= 304 && touch.y < 344) {
+              if (touch.y >= 268 && touch.y < 304) {
                 id(play_max98357a_test_tone).execute();
                 break;
               }
@@ -779,6 +784,23 @@ touchscreen:
                 touch.state == touchscreen::STATE_PRESSED);
             if (action.control == bedside_ui::Control::NONE) {
               continue;
+            }
+            if (action.control == bedside_ui::Control::BRIGHTNESS) {
+              if (id(display_page) == 4) {
+                auto backlight_call = id(display_backlight).make_call();
+                backlight_call.set_transition_length(0);
+                backlight_call.set_state(true);
+                backlight_call.set_brightness(std::max(0.1f, action.brightness));
+                backlight_call.perform();
+              } else {
+                auto led_call = id(status_rgb_led).make_call();
+                led_call.set_transition_length(0);
+                led_call.set_state(true);
+                led_call.set_brightness(std::max(0.1f, action.brightness));
+                led_call.perform();
+                id(display_led_dirty) = true;
+              }
+              break;
             }
             const auto &led = id(status_rgb_led).remote_values;
             auto call = id(status_rgb_led).make_call();

@@ -76,7 +76,7 @@ Damit liegen auch alle Signale sicher im zulässigen Bereich des ESP32-S3.
 Diese Belegung kollidiert nicht mit:
 
 - DS18B20 auf `GPIO8`
-- APDS-9960 auf dem gemeinsamen I²C-Bus `GPIO38`/`GPIO39`
+- APDS-9960 auf dem separaten Test-I²C-Bus `GPIO19`/`GPIO20`
 - KY-040 auf `GPIO40`, `GPIO41` und `GPIO42`
 - Tastern auf `GPIO1`, `GPIO2`, `GPIO5` und `GPIO6`
 - MAX98357A auf `GPIO7`, `GPIO13`, `GPIO14` und `GPIO18`

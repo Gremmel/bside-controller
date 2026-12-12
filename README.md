@@ -33,7 +33,7 @@ Ein kompakter Controller neben dem Bett mit:
 - Anzeige und Touchbedienung über Waveshare 3,5" IPS (ST7796S/FT6336U, 320 × 480)
 - Abstandsmessung über `VL53L0X V2`
 - Temperaturmessung via `DS18B20`
-- Helligkeits-, RGB-, Näherungs- und Gestenerkennung über `APDS-9960`
+- Helligkeits-, RGB- und Näherungserkennung über `APDS-9960`
 - Dimmbarer Display-Hintergrundbeleuchtung (`BLK` per PWM)
 - Audioausgabe geplant: `MAX98357A/I2S` für Töne, Alarm-/Bestätigungstöne und später MP3.
 
@@ -43,12 +43,12 @@ Ein kompakter Controller neben dem Bett mit:
 - Verdrahtungsübersicht ist erstellt.
 - Erste ESPHome-Hauptkonfiguration ist erstellt.
 - Mehrere Schaltplan-Formate sind vorhanden (SVG, Mermaid, Draw.io).
-- Pinbelegung auf den ESP32-S3-N16R8 angepasst: Display-SPI auf GPIO9/11/12/10; Touch, VL53L0X und APDS-9960 gemeinsam auf I²C GPIO38/39; DS18B20 auf GPIO8.
+- Pinbelegung auf den ESP32-S3-N16R8 angepasst: Display-SPI auf GPIO9/11/12/10; Touch auf I²C GPIO38/39, APDS-9960 und VL53L0X testweise gemeinsam auf einem zweiten I²C-Bus mit GPIO19/20; DS18B20 auf GPIO8.
 - `MAX98357A/I2S` ist über die ESPHome-I²S-Lautsprecherausgabe eingebunden; der
   Shutdown-Pin bleibt beim Start aus.
 - MQTT-Konfiguration auf Broker **ohne Benutzer/Passwort** angepasst.
 - Die RGB-LED des ESP32-S3-Boards an `GPIO48` zeigt den Betriebszustand: Rot ohne WLAN, Grün mit WLAN ohne MQTT, Lila bei vollständiger MQTT-Verbindung.
-- Der APDS-9960 ersetzt den bisherigen LDR und gibt Helligkeit, RGB, Näherung und Gesten digital aus.
+- Der APDS-9960 ersetzt den bisherigen LDR und gibt Helligkeit, RGB und Näherung digital aus; die Gestenerkennung ist deaktiviert.
 - Waveshare-ST7796S-Display und FT6336U-Touch sind in der ESPHome-Konfiguration aktiviert.
 - Lokale MQTT-Weboberfläche: [esphome/mqttView](esphome/mqttView), inklusive APDS-9960- und Statusinformationen.
 
@@ -56,6 +56,8 @@ Ein kompakter Controller neben dem Bett mit:
 - Aktiv: WLAN, MQTT, OTA, Logger, die Onboard-RGB-LED auf GPIO48, der DS18B20 auf GPIO8, das Waveshare-Display, der FT6336U-Touch und der KY-040 samt Drucktaster auf GPIO40/41/42.
 - Die Display-Navigation enthält Home, die vorgeladene Bildseite,
   Einstellungen sowie Sensor- und Aktortestseiten im Inbetriebnahmemodus.
+- Nach jedem Start öffnet das Display automatisch den Inbetriebnahmemodus
+  auf der Sensorwert-Seite.
 - Der Drehencoder wechselt Seiten und bestätigt Menüpunkte. Im Aktortest
   lassen sich RGB-LED, Backlight, MAX98357A und Touch-Farbflächen prüfen;
   ein kurzer Testton wird lokal erzeugt. Die Testwerte werden auf dem Display
@@ -113,8 +115,8 @@ Ein kompakter Controller neben dem Bett mit:
 ### `VL53L0X V2`
 - `VIN` -> `3V3`
 - `GND` -> `GND`
-- `SDA` -> `GPIO38` (gemeinsam mit Touch)
-- `SCL` -> `GPIO39` (gemeinsam mit Touch)
+- `SDA` -> `GPIO19` (zweiter I²C-Bus)
+- `SCL` -> `GPIO20` (zweiter I²C-Bus)
 - `GPIO1` -> nicht verbunden
 - `XSHUT` -> nicht verbunden
 - I²C-Adresse: `0x29`
@@ -123,8 +125,8 @@ Ein kompakter Controller neben dem Bett mit:
 - `VCC` / `VIN` -> `3V3`
 - `VL`, falls vorhanden -> `3V3`
 - `GND` -> `GND`
-- `SDA` -> `GPIO38` (gemeinsamer I²C-Bus)
-- `SCL` -> `GPIO39` (gemeinsamer I²C-Bus)
+- `SDA` -> `GPIO19` (gemeinsam mit VL53L0X, Testbus)
+- `SCL` -> `GPIO20` (gemeinsam mit VL53L0X, Testbus)
 - `INT` -> nicht verbunden
 - I²C-Adresse: `0x39`
 - ersetzt LDR und 10-kΩ-Spannungsteiler; `GPIO4` bleibt frei

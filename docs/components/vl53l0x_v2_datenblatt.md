@@ -48,14 +48,15 @@ vorhandenen Modul prüfen.
 |---|---|
 | `VIN` | `3V3` |
 | `GND` | `GND` |
-| `SDA` | `GPIO38` |
-| `SCL` | `GPIO39` |
+| `SDA` | `GPIO19` |
+| `SCL` | `GPIO20` |
 | `GPIO1` | nicht verbunden |
 | `XSHUT` | nicht verbunden |
 
-Der Sensor teilt sich `GPIO38` und `GPIO39` mit dem FT6336U-Touchcontroller.
-Der VL53L0X verwendet `0x29`, der Touchcontroller `0x38`; dadurch entsteht
-kein Adresskonflikt.
+Der Sensor verwendet mit `GPIO19` und `GPIO20` einen eigenen I²C-Bus. Der
+FT6336U-Touchcontroller bleibt auf `GPIO38` und `GPIO39`.
+SDA und SCL benötigen jeweils einen Pull-up (typischerweise 4,7 kΩ) nach
+`3V3`, sofern diese nicht bereits auf dem Breakout vorhanden sind.
 
 Obwohl viele Breakout-Module eine höhere Eingangsspannung erlauben, wird das
 vorhandene Modul ausschließlich mit `3V3` betrieben. Damit bleiben Versorgung
@@ -63,20 +64,22 @@ und I²C-Pegel sicher zum ESP32-S3 kompatibel.
 
 ## ESPHome-Konfiguration
 
-Die Projektkonfiguration verwendet den gemeinsamen I²C-Bus:
+Die Projektkonfiguration verwendet einen eigenen I²C-Bus:
 
 ```yaml
 i2c:
-  sda: GPIO38
-  scl: GPIO39
-  scan: true
+  - id: i2c_vl53
+    sda: GPIO19
+    scl: GPIO20
+    scan: true
 
 sensor:
   - platform: vl53l0x
     name: "Abstand"
     id: distance_sensor
+    i2c_id: i2c_vl53
     address: 0x29
-    update_interval: 1s
+    update_interval: 0.5s
 ```
 
 ESPHome liefert den Messwert standardmäßig in Metern. `long_range: true` kann
